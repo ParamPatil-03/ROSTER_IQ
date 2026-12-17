@@ -1,0 +1,75 @@
+/* ROSTER-IQ Design Tokens (Dark Obsidian Theme — Unified with Kage Night Sanctuary)
+ * #05070a night black, #0a0e12 raised obsidian, #dfe7e0 sage-bone text, #e0231c vermilion.
+ * High-contrast dark-mode semantic tokens, kept crisp for operational scannability.
+ */
+
+:root {
+  /* Surfaces */
+  --bg-app: #05070a;
+  --bg-surface: #0a0e12;
+  --bg-subtle: #10161c;
+  --bg-muted: #161e26;
+  --bg-holiday-col: #121820;
+  --bg-today-col: #1c1113;
+
+  /* Borders */
+  --border-default: rgba(223, 231, 224, 0.14);
+  --border-strong: rgba(223, 231, 224, 0.26);
+  --border-subtle: rgba(223, 231, 224, 0.08);
+
+  /* Typography */
+  --text-primary: #dfe7e0;
+  --text-secondary: #aab4ad;
+  --text-muted: #78837c;
+
+  /* Brand Accent (Kage Vermilion — primary actions & active nav) */
+  --accent: #e0231c;
+  --accent-hover: #ff3c33;
+  --accent-subtle: rgba(224, 35, 28, 0.16);
+  --accent-border: rgba(224, 35, 28, 0.48);
+  --accent-fg: #dfe7e0;
+
+  /* Semantic Status: Covered / OK */
+  --status-ok-fg: #6ee7b7;
+  --status-ok-bg: #0b2619;
+  --status-ok-border: #1b5136;
+  --status-ok-dot: #34d399;
+
+  /* Semantic Status: At Minimum / No Spare Capacity */
+  --status-min-fg: #fcd34d;
+  --status-min-bg: #261b07;
+  --status-min-border: #5c410d;
+  --status-min-dot: #f59e0b;
+
+  /* Semantic Status: Gap / Hard Conflict */
+  --status-gap-fg: #ff8e88;
+  --status-gap-bg: #2f0e0e;
+  --status-gap-border: #7a211d;
+  --status-gap-dot: #e0231c;
+
+  /* Semantic Status: Soft Warning */
+  --status-soft-fg: #fdb072;
+  --status-soft-bg: #291607;
+  --status-soft-border: #6b380f;
+  --status-soft-dot: #ff5a3c;
+
+  /* Semantic Status: Off / Leave / Holiday */
+  --status-off-fg: #aab4ad;
+  --status-off-bg: #131920;
+  --status-off-border: rgba(223, 231, 224, 0.18);
+
+  --status-holiday-fg: #c2cdc5;
+  --status-holiday-bg: #171f27;
+  --status-holiday-border: rgba(223, 231, 224, 0.22);
+
+  /* Radius & Elevation */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-overlay: 0 20px 44px -14px rgba(0, 0, 0, 0.78), 0 1px 4px rgba(0, 0, 0, 0.45);
+
+  /* Layout Dimensions */
+  --sidebar-width: 220px;
+  --sidebar-collapsed-width: 56px;
+  --topbar-height: 48px;
+  --row-height: 34px;
+}
