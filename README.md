@@ -182,8 +182,7 @@ All 8 operational policy decisions (`asm-01` through `asm-08`) are documented in
 │   └── preflight.mjs            # Full CI/pre-deploy gate (tsc, lint, vitest, audit, build, leak scan)
 ├── supabase/
 │   ├── migrations/              # 0001_init.sql, 0002_harden_functions.sql
-│   ├── schema.sql               # Full idempotent schema for Supabase SQL Editor
-│   └── SECURITY.md              # RLS, function grants & manual dashboard checklist
+│   └── schema.sql               # Full idempotent schema for Supabase SQL Editor
 ├── src/
 │   ├── app/                     # App Router pages, error/not-found boundaries, robots.ts, icon.svg, /api/*
 │   ├── components/              # AppShell, TopBar, HydrationGate, Drawer, ConfirmDialog, RosterGrid, etc.
@@ -193,9 +192,6 @@ All 8 operational policy decisions (`asm-01` through `asm-08`) are documented in
 │   │   └── workspace/           # Zod schemas, DB row mappers, security/integrity checks, rate limiter & tests
 │   ├── mock/                    # January 2027 seed dataset, lookup helpers & integrity tests
 │   └── store/                   # Zustand store, ResilientRepository, CSV export & store tests
-├── DEPLOY.md                    # Step-by-step Supabase + Vercel deployment & troubleshooting guide
-├── APPROACH.md                  # Concise engineering design summary
-├── DEMO_SCRIPT.md               # Timestamped 4:30 walkthrough script
 └── start-roster-iq.bat          # Windows one-click local launcher
 ```
 
@@ -224,7 +220,10 @@ Or on Windows, double-click `start-roster-iq.bat`.
 - `npm run db:check` — Verify live Supabase connectivity, seeding, `save_workspace` RPC, and cleanup.
 - `npm run preflight` — Full release gate (`tsc`, `eslint`, `vitest`, `npm audit --omit=dev --audit-level=critical`, `next build`, and `.next/static` secret-leak scan).
 
-See [DEPLOY.md](DEPLOY.md) for the complete Supabase + Vercel deployment checklist.
+### Deploying to Supabase + Vercel
+1. Run `supabase/schema.sql` in the **Supabase SQL Editor**.
+2. Import the repository into **Vercel** and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (server-side only, never `NEXT_PUBLIC_`) under **Project Settings → Environment Variables**.
+3. After deploying, verify `/api/health` returns `{"ok":true,"database":{"configured":true,"reachable":true}}`.
 
 ---
 
