@@ -113,7 +113,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
 
   if (isLanding) {
     return (
-      <div className="min-h-screen w-full bg-[#05070a] text-[#dfe7e0] route-enter">
+      <div className="min-h-screen w-full bg-[#05070a] text-[#dfe7e0]">
         {children}
         {navOverlay}
         <ToastViewport />
@@ -142,9 +142,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
             <HydrationGate>
               <WorkspaceCommandBand />
               <ChangeImpactBanner />
-              <div key={pathname} className="route-enter">
-                {children}
-              </div>
+              {children}
             </HydrationGate>
           </ErrorBoundary>
         </main>
