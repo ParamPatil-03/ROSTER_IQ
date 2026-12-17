@@ -23,6 +23,8 @@ export function StatusPill({
       "bg-[var(--status-ok-bg)] text-[var(--status-ok-fg)] border-[var(--status-ok-border)]",
     DRAFT:
       "bg-[var(--status-min-bg)] text-[var(--status-min-fg)] border-[var(--status-min-border)]",
+    NONE:
+      "bg-[var(--status-off-bg)] text-[var(--status-off-fg)] border-[var(--status-off-border)]",
     PENDING:
       "bg-[var(--status-soft-bg)] text-[var(--status-soft-fg)] border-[var(--status-soft-border)]",
     REJECTED:
@@ -34,6 +36,7 @@ export function StatusPill({
   const labels: Record<string, string> = {
     PUBLISHED: "Published",
     DRAFT: "Draft",
+    NONE: "No roster",
     APPROVED: "Approved",
     PENDING: "Pending",
     REJECTED: "Rejected",

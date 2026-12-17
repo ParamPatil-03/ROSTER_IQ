@@ -24,15 +24,53 @@ export function Drawer({
   footer,
 }: DrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+    if (panel) {
+      const firstFormField = panel.querySelector<HTMLElement>(
+        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
+      );
+      const firstFocusable = panel.querySelector<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      (firstFormField ?? firstFocusable ?? panel).focus();
+    }
+
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key === "Tab" && panel) {
+        const focusables = Array.from(
+          panel.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      previousFocusRef.current?.focus();
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open || !panelRef.current) return;
@@ -63,7 +101,8 @@ export function Drawer({
     >
       <div
         ref={panelRef}
-        className={`${widthClass} h-full bg-[var(--bg-surface)] border-l border-[var(--border-default)] flex flex-col`}
+        tabIndex={-1}
+        className={`${widthClass} h-full bg-[var(--bg-surface)] border-l border-[var(--border-default)] flex flex-col focus:outline-none`}
         style={{ boxShadow: "var(--shadow-overlay)" }}
       >
         <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]">

@@ -1,8 +1,8 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useState } from "react";
-import type { RoleView } from "@/mock/types";
-import { MOCK_ACTIVE_MONTH, MOCK_PODS } from "@/mock/data";
+import type { RoleView } from "@/engine/types";
+import { useRosterStore } from "@/store/rosterStore";
 
 export interface ToastItem {
   id: string;
@@ -43,12 +43,36 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [month, setMonth] = useState<string>(MOCK_ACTIVE_MONTH);
-  const [role, setRole] = useState<RoleView>("OPS_MANAGER");
-  const [activePodId, setActivePodId] = useState<string>(MOCK_PODS[0].id);
+  const month = useRosterStore((s) => s.selectedMonth);
+  const setSelectedMonth = useRosterStore((s) => s.setSelectedMonth);
+  const role = useRosterStore((s) => s.role);
+  const activePodId = useRosterStore((s) => s.activePodId);
+  const setStoreRole = useRosterStore((s) => s.setRole);
+
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+
+  const setMonth = useCallback(
+    (m: string) => {
+      setSelectedMonth(m);
+    },
+    [setSelectedMonth]
+  );
+
+  const setRole = useCallback(
+    (r: RoleView) => {
+      setStoreRole(r);
+    },
+    [setStoreRole]
+  );
+
+  const setActivePodId = useCallback(
+    (podId: string) => {
+      setStoreRole(role, podId);
+    },
+    [setStoreRole, role]
+  );
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));

@@ -20,7 +20,11 @@
 
 # misc
 .DS_Store
+Thumbs.db
 *.pem
+*.log
+.vscode/
+.idea/
 
 # debug
 npm-debug.log*

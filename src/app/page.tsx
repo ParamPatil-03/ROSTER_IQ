@@ -1,6 +1,7 @@
 "use client";
 
-import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useRef } from "react";
+import Link from "next/link";
 import Lenis from "lenis";
 import {
   AlertTriangle,
@@ -12,28 +13,27 @@ import {
 } from "lucide-react";
 import "@/styles/kage-landing.css";
 import { RosterIqMark } from "@/components/RosterIqMark";
-import {
-  IntegratedWorkspace,
-  type WorkspaceTab,
-} from "@/components/IntegratedWorkspace";
-import { getConflictsForMonth } from "@/mock/helpers";
-import { useAppContext } from "@/components/AppContext";
+import { useRosterStore } from "@/store/rosterStore";
 
 declare global {
   interface Window {
     THREE?: unknown;
-    __kageInit?: () => void;
+    __kageInit?: (opts?: { skipIntro?: boolean }) => void;
     __kageCleanup?: () => void;
     __rosterScrollTo?: (selector: string) => void;
   }
 }
+
+// Tracks whether the intro preloader already played in this browser session load.
+// Resets on full page load / reload; stays true across client-side route navigation.
+let hasPlayedLandingIntro = false;
 
 const PIPELINE_STAGES: {
   num: string;
   title: string;
   tag: string;
   desc: string;
-  targetTab: WorkspaceTab;
+  href: string;
   wide?: boolean;
 }[] = [
   {
@@ -41,7 +41,7 @@ const PIPELINE_STAGES: {
     title: "Calendar Expansion",
     tag: "DEMAND",
     desc: "Expand 365-day, PH-excluded, and weekday or date-specific headcount overrides into daily coverage slots.",
-    targetTab: "RULES",
+    href: "/rules",
     wide: true,
   },
   {
@@ -49,7 +49,7 @@ const PIPELINE_STAGES: {
     title: "Unavailability Lock",
     tag: "SUPPLY",
     desc: "Lock approved Planned Leaves and Comp-Offs before assigning any brand or process shift.",
-    targetTab: "LEAVES",
+    href: "/leaves",
     wide: true,
   },
   {
@@ -57,21 +57,21 @@ const PIPELINE_STAGES: {
     title: "Scarcity Assignment",
     tag: "SOLVER",
     desc: "Allocate single-owner brands first, then multi-brand and shared teams within daily load caps.",
-    targetTab: "ROSTER",
+    href: "/roster",
   },
   {
     num: "04",
     title: "Conflict & Ripple Audit",
     tag: "HARD",
     desc: "Detect zero-coverage days, under-minimum staffing, double-booking, and multi-brand cascades.",
-    targetTab: "CONFLICTS",
+    href: "/conflicts",
   },
   {
     num: "05",
     title: "Ranked Local Repair",
     tag: "REPAIR",
     desc: "Rank free same-pod specialists with matching skills whenever post-generation leaves hit coverage.",
-    targetTab: "ASSUMPTIONS",
+    href: "/assumptions",
   },
 ];
 
@@ -86,6 +86,13 @@ const PEEK_MATRIX = [
 
 function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
+    if (
+      (src.includes("three.min.js") && window.THREE) ||
+      (src.includes("kage-world.js") && window.__kageInit)
+    ) {
+      resolve();
+      return;
+    }
     const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
     if (existing) {
       if (existing.dataset.loaded === "true") {
@@ -113,7 +120,7 @@ const LandingHeroAndStory = memo(function LandingHeroAndStory({
   onNavigate,
 }: {
   hardConflictCount: number;
-  onNavigate: (selector: string, tab?: WorkspaceTab) => void;
+  onNavigate: (selector: string) => void;
 }) {
   return (
     <>
@@ -140,6 +147,15 @@ const LandingHeroAndStory = memo(function LandingHeroAndStory({
             Deterministic monthly rostering for 32 specialists across 25 D2C brands.
             Zero silent conflicts, clear coverage proof.
           </p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Link
+              href="/roster"
+              className="inline-flex items-center gap-2 rounded-full bg-[#e0231c] px-5 py-2.5 text-xs font-mono font-medium uppercase tracking-wider text-white hover:bg-[#c81d17] transition-colors"
+            >
+              <CalendarRange className="w-3.5 h-3.5" />
+              <span>Open workspace</span>
+            </Link>
+          </div>
         </div>
 
         <div className="hero-spacer" />
@@ -166,9 +182,8 @@ const LandingHeroAndStory = memo(function LandingHeroAndStory({
                 <p>Brand operating calendars</p>
               </span>
             </button>
-            <button
-              type="button"
-              onClick={() => onNavigate("#workspace", "ROSTER")}
+            <Link
+              href="/roster"
               className="chip text-left"
               data-chip="1"
               data-rv="up"
@@ -179,10 +194,9 @@ const LandingHeroAndStory = memo(function LandingHeroAndStory({
                 <b>Supply</b>
                 <p>Specialist schedules</p>
               </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate("#workspace", "CONFLICTS")}
+            </Link>
+            <Link
+              href="/conflicts"
               className="chip text-left"
               data-chip="2"
               data-rv="up"
@@ -193,7 +207,7 @@ const LandingHeroAndStory = memo(function LandingHeroAndStory({
                 <b>Conflicts</b>
                 <p>Hard vs soft audit</p>
               </span>
-            </button>
+            </Link>
             <button
               type="button"
               onClick={() => onNavigate("#lessons")}
@@ -212,13 +226,9 @@ const LandingHeroAndStory = memo(function LandingHeroAndStory({
         </div>
 
         {/* Interactive ROSTER-IQ 32x30 matrix preview card */}
-        <a
+        <Link
           className="peek group"
-          href="#workspace"
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate("#workspace", "ROSTER");
-          }}
+          href="/roster"
           data-rv="fade"
           data-cursor
           aria-label="Open June 2026 Roster Matrix"
@@ -256,7 +266,7 @@ const LandingHeroAndStory = memo(function LandingHeroAndStory({
             <b className="jp">32×30</b>
             <i>June 2026 — Open Roster</i>
           </span>
-        </a>
+        </Link>
 
         <div className="word-fb" aria-hidden="true">
           ROSTER-IQ
@@ -290,13 +300,9 @@ const LandingHeroAndStory = memo(function LandingHeroAndStory({
               NDR across three specialists, every constraint lives as configurable
               data—never hardcoded.
             </p>
-            <a
+            <Link
               className="arrowlink"
-              href="#workspace"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate("#workspace", "ROSTER");
-              }}
+              href="/roster"
               data-rv="fade"
               data-cursor
             >
@@ -306,7 +312,7 @@ const LandingHeroAndStory = memo(function LandingHeroAndStory({
                   <path d="M3 11 11 3M5 3h6v6" stroke="#dfe7e0" strokeWidth="1.3" />
                 </svg>
               </span>
-            </a>
+            </Link>
           </div>
         </div>
         <div className="gate-stats" data-rv="up">
@@ -361,19 +367,11 @@ const LandingHeroAndStory = memo(function LandingHeroAndStory({
         </div>
         <div className="cur" id="cur">
           {PIPELINE_STAGES.map((stage, idx) => (
-            <div
+            <Link
               key={stage.num}
+              href={stage.href}
               className="les"
               data-les={idx}
-              role="button"
-              tabIndex={0}
-              onClick={() => onNavigate("#workspace", stage.targetTab)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onNavigate("#workspace", stage.targetTab);
-                }
-              }}
               data-cursor
             >
               <span className="k">{stage.num}</span>
@@ -382,9 +380,9 @@ const LandingHeroAndStory = memo(function LandingHeroAndStory({
                 <em className="jp">{stage.tag}</em>
               </h3>
               <p>{stage.desc}</p>
-              <span className="t">Inspect stage ↓</span>
+              <span className="t">Open route →</span>
               <i className="bar" />
-            </div>
+            </Link>
           ))}
         </div>
       </section>
@@ -393,12 +391,12 @@ const LandingHeroAndStory = memo(function LandingHeroAndStory({
 });
 
 export default function HomePage() {
-  const { month } = useAppContext();
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("ROSTER");
+  const month = useRosterStore((s) => s.selectedMonth);
+  const monthRoster = useRosterStore((s) => s.rosters[month]);
   const lenisRef = useRef<Lenis | null>(null);
 
-  const hardConflictCount = getConflictsForMonth(month).filter(
-    (c) => c.severity === "HARD" && c.status !== "RESOLVED"
+  const hardConflictCount = (monthRoster?.conflicts ?? []).filter(
+    (c) => c.severity === "HARD"
   ).length;
 
   useEffect(() => {
@@ -436,35 +434,78 @@ export default function HomePage() {
     };
 
     let cancelled = false;
-    (async () => {
+    const revealFallback = () => {
+      document.documentElement.classList.add("no-webgl");
+      document.body.classList.add("no-webgl");
+      document.getElementById("pre")?.classList.add("done");
+      document.body.classList.remove("is-locked");
+      document.querySelectorAll<HTMLElement>("[data-rv], .mask-line").forEach((element) => {
+        element.classList.add("rv-in");
+      });
+    };
+
+    const hasWebgl = (() => {
       try {
-        if (!window.THREE) {
-          await loadScript("/landing-pages/secret-pathways-assets/three.min.js");
-        }
-        if (cancelled) return;
-        if (!window.__kageInit) {
-          await loadScript("/landing-pages/kage-world.js");
-        }
-        if (!cancelled && window.__kageInit) {
-          window.__kageInit();
-        }
-      } catch (err) {
-        console.error("Failed to boot Kage WebGL backdrop", err);
-        // Keep the landing page usable when a script or the WebGL runtime fails.
-        // The reveal styles default to opacity: 0, so the normal animation
-        // initializer must either run or explicitly reveal the content here.
-        document.documentElement.classList.add("no-webgl");
-        document.body.classList.add("no-webgl");
-        document.getElementById("pre")?.classList.add("done");
-        document.body.classList.remove("is-locked");
-        document.querySelectorAll<HTMLElement>("[data-rv], .mask-line").forEach((element) => {
-          element.classList.add("rv-in");
-        });
+        const c = document.createElement("canvas");
+        return !!(c.getContext("webgl2") || c.getContext("webgl"));
+      } catch {
+        return false;
       }
     })();
 
+    if (hasPlayedLandingIntro) {
+      document.getElementById("pre")?.classList.add("done");
+      document.body.classList.remove("is-locked");
+      document.querySelectorAll<HTMLElement>("[data-rv], .mask-line").forEach((element) => {
+        element.classList.add("rv-in");
+      });
+    }
+
+    let bootRaf = 0;
+    let bootTimer: ReturnType<typeof setTimeout> | null = null;
+    let failsafeTimer: ReturnType<typeof setTimeout> | null = null;
+    if (reduced || !hasWebgl) {
+      revealFallback();
+      hasPlayedLandingIntro = true;
+    } else {
+      // Never allow #pre to hang at 0% if WebGL or script loading stalls
+      failsafeTimer = setTimeout(() => {
+        if (!cancelled && !document.getElementById("pre")?.classList.contains("done")) {
+          revealFallback();
+          hasPlayedLandingIntro = true;
+        }
+      }, 4000);
+
+      // Lazy-load Three.js after first paint so hero text & CTA render immediately
+      const delayMs = hasPlayedLandingIntro ? 180 : 0;
+      bootRaf = requestAnimationFrame(() => {
+        bootTimer = setTimeout(async () => {
+          try {
+            if (!window.THREE) {
+              await loadScript("/landing-pages/secret-pathways-assets/three.min.js");
+            }
+            if (cancelled) return;
+            if (!window.__kageInit) {
+              await loadScript("/landing-pages/kage-world.js");
+            }
+            if (!cancelled && window.__kageInit) {
+              const skipIntro = hasPlayedLandingIntro;
+              hasPlayedLandingIntro = true;
+              window.__kageInit({ skipIntro });
+            }
+          } catch (err) {
+            console.error("Failed to boot Kage WebGL backdrop", err);
+            revealFallback();
+          }
+        }, delayMs);
+      });
+    }
+
     return () => {
       cancelled = true;
+      cancelAnimationFrame(bootRaf);
+      if (bootTimer) clearTimeout(bootTimer);
+      if (failsafeTimer) clearTimeout(failsafeTimer);
       cancelAnimationFrame(lenisRaf);
       lenis.destroy();
       lenisRef.current = null;
@@ -481,8 +522,7 @@ export default function HomePage() {
     };
   }, []);
 
-  const handleNavigate = useCallback((selector: string, tab?: WorkspaceTab) => {
-    if (tab) setActiveTab(tab);
+  const handleNavigate = useCallback((selector: string) => {
     window.__rosterScrollTo?.(selector);
   }, []);
 
@@ -531,67 +571,31 @@ export default function HomePage() {
           </span>
         </a>
         <nav className="nav-links" id="navlinks">
-          <a
-            className="nav-link"
-            href="#gate"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavigate("#gate");
-            }}
-            data-cursor
-          >
-            <span>Architecture</span>
-            <span className="alt">Demand/Supply</span>
-          </a>
-          <a
-            className="nav-link"
-            href="#lessons"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavigate("#lessons");
-            }}
-            data-cursor
-          >
-            <span>Constraints</span>
-            <span className="alt">5 Stages</span>
-          </a>
-          <a
-            className="nav-link"
-            href="#workspace"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavigate("#workspace", "OVERVIEW");
-            }}
-            data-cursor
-          >
+          <Link className="nav-link" href="/overview" data-cursor>
             <span>Overview</span>
             <span className="alt">Command Deck</span>
-          </a>
-          <a
-            className="nav-link"
-            href="#workspace"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavigate("#workspace", "CONFLICTS");
-            }}
-            data-cursor
-          >
+          </Link>
+          <Link className="nav-link" href="/roster" data-cursor>
+            <span>Roster</span>
+            <span className="alt">32×30 Grid</span>
+          </Link>
+          <Link className="nav-link" href="/conflicts" data-cursor>
             <span>Conflicts ({hardConflictCount})</span>
             <span className="alt">Hard Audit</span>
-          </a>
+          </Link>
+          <Link className="nav-link" href="/team" data-cursor>
+            <span>Team</span>
+            <span className="alt">Pods &amp; Leads</span>
+          </Link>
         </nav>
-        <a
+        <Link
           className="nav-cta inline-flex items-center gap-2"
-          href="#workspace"
-          onClick={(e) => {
-            e.preventDefault();
-            handleNavigate("#workspace", "ROSTER");
-          }}
+          href="/roster"
           data-cursor
         >
           <CalendarRange className="w-3.5 h-3.5" />
-          <span>Open Roster</span>
-        </a>
+          <span>Open workspace</span>
+        </Link>
         <button className="nav-burger" aria-label="Menu" data-cursor>
           <i />
           <i />
@@ -604,12 +608,74 @@ export default function HomePage() {
           onNavigate={handleNavigate}
         />
 
-        {/* ============================================================ chapter III: Integrated Live Console */}
-        <section id="workspace" className="px-4 sm:px-9 pt-8 pb-20 max-w-[1620px] mx-auto" data-cam="4">
-          <IntegratedWorkspace
-            activeTab={activeTab}
-            onTabChange={(tab) => setActiveTab(tab)}
-          />
+        {/* ============================================================ chapter III: Workspace Directory */}
+        <section id="workspace" className="sec" data-cam="4">
+          <div className="sec-head" data-rv="fade">
+            <span className="k">
+              <b>03</b> — Operations Console
+            </span>
+            <span className="rule" />
+            <span className="k jp">WORKSPACE</span>
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+            <div>
+              <h2 className="font-['Bricolage_Grotesque'] text-2xl sm:text-4xl font-semibold text-[#dfe7e0] tracking-tight">
+                Six operational views. One deterministic core.
+              </h2>
+              <p className="mt-2 text-sm text-[#aab4ad] max-w-xl">
+                Open any module directly — every view reads from the same rules, calendars, and conflict validator.
+              </p>
+            </div>
+            <Link
+              href="/roster"
+              className="inline-flex items-center gap-2 rounded-full bg-[#e0231c] px-5 py-2.5 text-xs font-mono uppercase tracking-wider text-white hover:bg-[#c81d17] transition-colors shrink-0 self-start sm:self-auto"
+            >
+              <CalendarRange className="w-3.5 h-3.5" />
+              <span>Open workspace</span>
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {[
+              { num: "01", href: "/overview", title: "Overview", meta: "COMMAND DECK", desc: "Monthly health strip, coverage heatmap, pod progress, and top unresolved conflicts." },
+              { num: "02", href: "/roster", title: "Roster Grid", meta: "32 × 30 MATRIX", desc: "Company, Pod, Brand, Process, and Employee schedules with sticky coverage proof." },
+              { num: "03", href: "/conflicts", title: `Conflicts (${hardConflictCount})`, meta: "HARD + SOFT", desc: "Plain-English gap explanations, multi-brand ripple impact, and ranked backups." },
+              { num: "04", href: "/team", title: "Team & Pods", meta: "32 SPECIALISTS", desc: "Pod leads, weekly-off modes, workload caps, and brand-process assignments." },
+              { num: "05", href: "/brands", title: "Brands & Processes", meta: "25 ACCOUNTS", desc: "Single-owner vs. multi-owner rules, operating calendars, and headcount minimums." },
+              { num: "06", href: "/rules", title: "Calendars & Rules", meta: "CONSTRAINTS", desc: "365-day & PH-excluded calendars, overrides, and Strict vs. Override toggles." },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group rounded-[10px] border border-[#dfe7e0]/15 bg-[#0a0e12]/78 hover:bg-[#0e1419]/92 hover:border-[#e0231c]/55 p-5 transition-all duration-200 flex flex-col justify-between gap-4"
+                data-cursor
+              >
+                <div>
+                  <div className="flex items-center justify-between text-[11px] font-mono tracking-[0.14em] text-[#78837c]">
+                    <span>{item.num} / {item.meta}</span>
+                    <ArrowDownRight className="w-3.5 h-3.5 text-[#aab4ad] group-hover:text-[#e0231c] group-hover:translate-x-0.5 group-hover:translate-y-0.5 transition-transform" />
+                  </div>
+                  <h3 className="mt-3 font-['Bricolage_Grotesque'] text-lg font-semibold text-[#dfe7e0] group-hover:text-white">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#aab4ad]">
+                    {item.desc}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-xs font-mono text-[#aab4ad]">
+            <span className="text-[#78837c] uppercase tracking-wider">Also in workspace:</span>
+            <Link href="/leaves" className="px-3 py-1.5 rounded-full border border-[#dfe7e0]/15 hover:border-[#dfe7e0]/40 hover:text-[#dfe7e0] transition-colors">
+              Leaves &amp; Holidays
+            </Link>
+            <Link href="/assumptions" className="px-3 py-1.5 rounded-full border border-[#dfe7e0]/15 hover:border-[#dfe7e0]/40 hover:text-[#dfe7e0] transition-colors">
+              Assumptions
+            </Link>
+            <Link href="/settings" className="px-3 py-1.5 rounded-full border border-[#dfe7e0]/15 hover:border-[#dfe7e0]/40 hover:text-[#dfe7e0] transition-colors">
+              Settings
+            </Link>
+          </div>
         </section>
 
         {/* ============================================================ footer */}
@@ -626,40 +692,19 @@ export default function HomePage() {
               <h4>Plan</h4>
               <ul>
                 <li>
-                  <a
-                    href="#workspace"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNavigate("#workspace", "OVERVIEW");
-                    }}
-                    data-cursor
-                  >
+                  <Link href="/overview" data-cursor>
                     Overview
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
-                    href="#workspace"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNavigate("#workspace", "ROSTER");
-                    }}
-                    data-cursor
-                  >
+                  <Link href="/roster" data-cursor>
                     Roster Grid
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
-                    href="#workspace"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNavigate("#workspace", "CONFLICTS");
-                    }}
-                    data-cursor
-                  >
+                  <Link href="/conflicts" data-cursor>
                     Conflicts ({hardConflictCount})
-                  </a>
+                  </Link>
                 </li>
               </ul>
             </div>
@@ -667,52 +712,24 @@ export default function HomePage() {
               <h4>Data</h4>
               <ul>
                 <li>
-                  <a
-                    href="#workspace"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNavigate("#workspace", "TEAM");
-                    }}
-                    data-cursor
-                  >
+                  <Link href="/team" data-cursor>
                     Team &amp; Pods
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
-                    href="#workspace"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNavigate("#workspace", "BRANDS");
-                    }}
-                    data-cursor
-                  >
+                  <Link href="/brands" data-cursor>
                     Brands &amp; Processes
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
-                    href="#workspace"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNavigate("#workspace", "RULES");
-                    }}
-                    data-cursor
-                  >
+                  <Link href="/rules" data-cursor>
                     Calendars &amp; Rules
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
-                    href="#workspace"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNavigate("#workspace", "LEAVES");
-                    }}
-                    data-cursor
-                  >
+                  <Link href="/leaves" data-cursor>
                     Leaves &amp; Holidays
-                  </a>
+                  </Link>
                 </li>
               </ul>
             </div>
@@ -720,28 +737,14 @@ export default function HomePage() {
               <h4>System</h4>
               <ul>
                 <li>
-                  <a
-                    href="#workspace"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNavigate("#workspace", "ASSUMPTIONS");
-                    }}
-                    data-cursor
-                  >
+                  <Link href="/assumptions" data-cursor>
                     Assumptions
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
-                    href="#workspace"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNavigate("#workspace", "SETTINGS");
-                    }}
-                    data-cursor
-                  >
+                  <Link href="/settings" data-cursor>
                     Settings
-                  </a>
+                  </Link>
                 </li>
                 <li>
                   <a

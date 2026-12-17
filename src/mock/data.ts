@@ -1,3 +1,13 @@
+/**
+ * ROSTER-IQ Seed Dataset (Datastraw Operations — January 2027)
+ *
+ * Key Demo Scenarios:
+ * (a) Single-owner 365-day brand: Kaveri Botanics (`br-01`) owned by Ananya Sharma (`emp-02`), with backup Aarav Deshmukh (`emp-01`).
+ * (b) 3-employee brand with 3 different processes: Verve Athletics (`br-25`) & LoomCraft Studio (`br-23`).
+ * (c) Process shared by 2 employees (min headcount 2): Aura Naturals (`br-21` CS: `emp-04`, `emp-05`) & NourishBox (`br-22` CS: `emp-10`, `emp-11`).
+ * (d) Employee assigned to 2+ brands: Divya Pillai (`emp-03` -> `br-02`, `br-07`), Karthik Rao (`emp-09` -> `br-05`, `br-06`), Meera Joshi (`emp-14` -> `br-04`, `br-12`).
+ * (e) Brand closed on Sundays & public holidays: Aaranya Organics (`br-03`, `cal-mon-sat-ex-ph`).
+ */
 import type {
   AssumptionItem,
   Brand,
@@ -12,18 +22,10 @@ import type {
   Pod,
   Process,
   PublicHoliday,
-  RosterConflict,
-  RosterEntry,
-  RosterEntryAllocation,
-  RosterRunStatus,
 } from "./types";
 
-export const MOCK_ACTIVE_MONTH = "2026-06";
-export const MOCK_ROSTER_STATUS: Record<string, RosterRunStatus> = {
-  "2026-05": "PUBLISHED",
-  "2026-06": "DRAFT",
-  "2026-07": "DRAFT",
-};
+export const DEMO_MONTH = "2027-01";
+export const MOCK_ACTIVE_MONTH = DEMO_MONTH;
 
 export const MOCK_PODS: Pod[] = [
   {
@@ -124,19 +126,19 @@ export const MOCK_CALENDARS: OperatingCalendar[] = [
 
 export const MOCK_EMPLOYEES: Employee[] = [
   // Pod Alpha (7)
-  { id: "emp-01", name: "Aarav Deshmukh", email: "aarav.d@datastraw.ops", podId: "pod-alpha", isPodLead: true, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
+  { id: "emp-01", name: "Aarav Deshmukh", email: "aarav.d@datastraw.ops", podId: "pod-alpha", isPodLead: true, active: true, weeklyOffDays: [6], preferredOffDays: [6], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-02", name: "Ananya Sharma", email: "ananya.s@datastraw.ops", podId: "pod-alpha", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
-  { id: "emp-03", name: "Divya Pillai", email: "divya.p@datastraw.ops", podId: "pod-alpha", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [6], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
+  { id: "emp-03", name: "Divya Pillai", email: "divya.p@datastraw.ops", podId: "pod-alpha", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-04", name: "Pooja Bansal", email: "pooja.b@datastraw.ops", podId: "pod-alpha", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
-  { id: "emp-05", name: "Kunal Mehta", email: "kunal.m@datastraw.ops", podId: "pod-alpha", isPodLead: false, active: true, weeklyOffDays: [3], preferredOffDays: [3], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
+  { id: "emp-05", name: "Kunal Mehta", email: "kunal.m@datastraw.ops", podId: "pod-alpha", isPodLead: false, active: true, weeklyOffDays: [3], preferredOffDays: [], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3, weeklyOffMode: "FLEXIBLE" },
   { id: "emp-06", name: "Ritu Saxena", email: "ritu.s@datastraw.ops", podId: "pod-alpha", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-07", name: "Tanvi Gokhale", email: "tanvi.g@datastraw.ops", podId: "pod-alpha", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
 
   // Pod Beta (6)
   { id: "emp-08", name: "Priya Nair", email: "priya.n@datastraw.ops", podId: "pod-beta", isPodLead: true, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-09", name: "Karthik Rao", email: "karthik.r@datastraw.ops", podId: "pod-beta", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
-  { id: "emp-10", name: "Nikhil Chawla", email: "nikhil.c@datastraw.ops", podId: "pod-beta", isPodLead: false, active: true, weeklyOffDays: [2], preferredOffDays: [2], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
-  { id: "emp-11", name: "Shruti Tiwari", email: "shruti.t@datastraw.ops", podId: "pod-beta", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
+  { id: "emp-10", name: "Nikhil Chawla", email: "nikhil.c@datastraw.ops", podId: "pod-beta", isPodLead: false, active: true, weeklyOffDays: [2], preferredOffDays: [], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3, weeklyOffMode: "FLEXIBLE" },
+  { id: "emp-11", name: "Shruti Tiwari", email: "shruti.t@datastraw.ops", podId: "pod-beta", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3, weeklyOffMode: "FLEXIBLE" },
   { id: "emp-12", name: "Manish Yadav", email: "manish.y@datastraw.ops", podId: "pod-beta", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-13", name: "Aditi Kulkarni", email: "aditi.k@datastraw.ops", podId: "pod-beta", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
 
@@ -144,14 +146,14 @@ export const MOCK_EMPLOYEES: Employee[] = [
   { id: "emp-14", name: "Meera Joshi", email: "meera.j@datastraw.ops", podId: "pod-gamma", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-15", name: "Rohan Kulkarni", email: "rohan.k@datastraw.ops", podId: "pod-gamma", isPodLead: true, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-16", name: "Tarun Malhotra", email: "tarun.m@datastraw.ops", podId: "pod-gamma", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
-  { id: "emp-17", name: "Ishita Bose", email: "ishita.b@datastraw.ops", podId: "pod-gamma", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [6], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
+  { id: "emp-17", name: "Ishita Bose", email: "ishita.b@datastraw.ops", podId: "pod-gamma", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [4], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-18", name: "Harsh Vardhan", email: "harsh.v@datastraw.ops", podId: "pod-gamma", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-19", name: "Kavita Krishnan", email: "kavita.k@datastraw.ops", podId: "pod-gamma", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-20", name: "Pranav Bhatia", email: "pranav.b@datastraw.ops", podId: "pod-gamma", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
 
   // Pod Delta (6)
   { id: "emp-21", name: "Siddharth Verma", email: "siddharth.v@datastraw.ops", podId: "pod-delta", isPodLead: false, active: true, weeklyOffDays: [1], preferredOffDays: [1], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
-  { id: "emp-22", name: "Sneha Menon", email: "sneha.m@datastraw.ops", podId: "pod-delta", isPodLead: true, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
+  { id: "emp-22", name: "Sneha Menon", email: "sneha.m@datastraw.ops", podId: "pod-delta", isPodLead: true, active: true, weeklyOffDays: [6], preferredOffDays: [6], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-23", name: "Neha Kapoor", email: "neha.k@datastraw.ops", podId: "pod-delta", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-24", name: "Arjun Shetty", email: "arjun.s@datastraw.ops", podId: "pod-delta", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-25", name: "Gaurav Mishra", email: "gaurav.m@datastraw.ops", podId: "pod-delta", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
@@ -163,7 +165,7 @@ export const MOCK_EMPLOYEES: Employee[] = [
   { id: "emp-29", name: "Nandini Das", email: "nandini.d@datastraw.ops", podId: "pod-epsilon", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-30", name: "Rajeshwari Venkat", email: "rajeshwari.v@datastraw.ops", podId: "pod-epsilon", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
   { id: "emp-31", name: "Saurabh Jain", email: "saurabh.j@datastraw.ops", podId: "pod-epsilon", isPodLead: false, active: true, weeklyOffDays: [4], preferredOffDays: [4], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
-  { id: "emp-32", name: "Pallavi Deshpande", email: "pallavi.d@datastraw.ops", podId: "pod-epsilon", isPodLead: false, active: true, weeklyOffDays: [0], preferredOffDays: [0], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
+  { id: "emp-32", name: "Pallavi Deshpande", email: "pallavi.d@datastraw.ops", podId: "pod-epsilon", isPodLead: false, active: true, weeklyOffDays: [2], preferredOffDays: [2], maxWorkingDaysPerWeek: 6, maxDailyWorkload: 3 },
 ];
 
 // 25 Brands: 20 SINGLE_OWNER (80%) + 5 MULTI_OWNER (20%)
@@ -269,7 +271,7 @@ export const MOCK_COVERAGE_OVERRIDES: CoverageOverride[] = [
     id: "ovr-02",
     brandProcessRuleId: "bpr-34", // Verve Athletics CS
     overrideType: "SPECIFIC_DATE",
-    specificDate: "2026-06-20",
+    specificDate: "2027-01-20",
     minHeadcount: 2,
     note: "End-of-season sale launch day",
   },
@@ -349,288 +351,81 @@ export const MOCK_ASSIGNMENTS: EmployeeAssignment[] = [
   { id: "asg-36", employeeId: "emp-29", brandId: "br-18", processId: "proc-cs", isPrimary: true },
   { id: "asg-37", employeeId: "emp-30", brandId: "br-19", processId: "proc-cs", isPrimary: true },
   { id: "asg-38", employeeId: "emp-31", brandId: "br-20", processId: "proc-cs", isPrimary: true },
-  // Cross-trained Pod Lead / Floater backups
+  // Same-pod Pod Lead / Floater backup assignments (non-primary, Pass 2 on demand)
   { id: "asg-39", employeeId: "emp-01", brandId: "br-01", processId: "proc-cs", isPrimary: false },
-  { id: "asg-40", employeeId: "emp-22", brandId: "br-25", processId: "proc-cs", isPrimary: false },
-  { id: "asg-41", employeeId: "emp-32", brandId: "br-18", processId: "proc-cs", isPrimary: false },
+  { id: "asg-40", employeeId: "emp-01", brandId: "br-01", processId: "proc-acc", isPrimary: false },
+  { id: "asg-41", employeeId: "emp-01", brandId: "br-21", processId: "proc-cs", isPrimary: false },
+  { id: "asg-42", employeeId: "emp-07", brandId: "br-21", processId: "proc-cs", isPrimary: false },
+  { id: "asg-43", employeeId: "emp-08", brandId: "br-22", processId: "proc-cs", isPrimary: false },
+  { id: "asg-44", employeeId: "emp-22", brandId: "br-25", processId: "proc-cs", isPrimary: false },
+  { id: "asg-45", employeeId: "emp-22", brandId: "br-25", processId: "proc-acc", isPrimary: false },
+  { id: "asg-46", employeeId: "emp-27", brandId: "br-20", processId: "proc-cs", isPrimary: false },
+  { id: "asg-47", employeeId: "emp-32", brandId: "br-18", processId: "proc-cs", isPrimary: false },
+  { id: "asg-48", employeeId: "emp-08", brandId: "br-06", processId: "proc-ndr", isPrimary: false },
 ];
 
 export const MOCK_PUBLIC_HOLIDAYS: PublicHoliday[] = [
-  { id: "ph-01", date: "2026-06-15", name: "Mid-Year Regional Bank Holiday", isActive: true },
-  { id: "ph-02", date: "2026-06-26", name: "Muharram (Observance)", isActive: true },
+  { id: "ph-01", date: "2026-12-25", name: "Christmas Day", isActive: true },
+  { id: "ph-02", date: "2027-01-01", name: "New Year's Day", isActive: true },
+  { id: "ph-03", date: "2027-01-26", name: "Republic Day", isActive: true },
+  { id: "ph-04", date: "2027-08-15", name: "Independence Day", isActive: true },
+  { id: "ph-05", date: "2027-10-02", name: "Gandhi Jayanti", isActive: true },
 ];
 
 export const MOCK_LEAVES: LeaveRecord[] = [
   {
     id: "lv-01",
-    employeeId: "emp-02", // Ananya Sharma (Kaveri Botanics single-owner)
+    employeeId: "emp-28", // Deepak Chauhan (Banyan Pet Care single-owner — creates 1 HARD gap)
     type: "PLANNED_LEAVE",
-    startDate: "2026-06-10",
-    endDate: "2026-06-11",
+    startDate: "2027-01-12",
+    endDate: "2027-01-12",
     status: "APPROVED",
-    reason: "Family function in Pune",
+    reason: "Family function in Jaipur",
   },
   {
     id: "lv-02",
-    employeeId: "emp-09", // Karthik Rao (Nizam Coffee + Deccan Roasters)
+    employeeId: "emp-09", // Karthik Rao (Nizam Coffee + Deccan Roasters — creates 2 HARD gaps + 1 ripple)
     type: "PLANNED_LEAVE",
-    startDate: "2026-06-18",
-    endDate: "2026-06-18",
+    startDate: "2027-01-19",
+    endDate: "2027-01-19",
     status: "APPROVED",
     reason: "Personal appointment",
   },
   {
     id: "lv-03",
-    employeeId: "emp-04", // Pooja Bansal (Aura Naturals CS)
+    employeeId: "emp-10", // Nikhil Chawla (NourishBox CS — covered by Shruti + Priya Nair backup)
     type: "PLANNED_LEAVE",
-    startDate: "2026-06-08",
-    endDate: "2026-06-08",
-    status: "APPROVED",
-    reason: "Medical checkup",
-  },
-  {
-    id: "lv-04",
-    employeeId: "emp-21", // Siddharth Verma (Verve Athletics CS)
-    type: "COMP_OFF",
-    startDate: "2026-06-17",
-    endDate: "2026-06-17",
-    status: "APPROVED",
-    reason: "Comp-off for working regional holiday on 2026-06-15",
-  },
-  {
-    id: "lv-05",
-    employeeId: "emp-12", // Manish Yadav (NourishBox NDR)
-    type: "PLANNED_LEAVE",
-    startDate: "2026-06-12",
-    endDate: "2026-06-12",
+    startDate: "2027-01-14",
+    endDate: "2027-01-14",
     status: "APPROVED",
     reason: "Planned day off",
   },
   {
-    id: "lv-06",
-    employeeId: "emp-06", // Ritu Saxena (Aura Naturals NDR)
+    id: "lv-04",
+    employeeId: "emp-05", // Kunal Mehta (Aura Naturals CS — covered by Pooja + Tanvi backup)
+    type: "COMP_OFF",
+    startDate: "2027-01-08",
+    endDate: "2027-01-08",
+    status: "APPROVED",
+    reason: "Compensatory off for holiday coverage",
+  },
+  {
+    id: "lv-05",
+    employeeId: "emp-06", // Ritu Saxena (pending — does not block)
     type: "PLANNED_LEAVE",
-    startDate: "2026-06-22",
-    endDate: "2026-06-23",
+    startDate: "2027-01-22",
+    endDate: "2027-01-23",
     status: "PENDING",
     reason: "Outstation travel (pending Pod Lead sign-off)",
   },
-];
-
-export const MOCK_CONFLICTS: RosterConflict[] = [
   {
-    id: "cnf-01",
-    month: "2026-06",
-    severity: "HARD",
-    ruleCode: "COVERAGE_GAP_ZERO",
-    date: "2026-06-07",
-    brandId: "br-01",
-    processId: "proc-cs",
-    affectedEmployeeIds: ["emp-02"],
-    shortExplanation: "Zero coverage on Sunday (365-day brand); primary owner on weekly off",
-    fullExplanation:
-      "Kaveri Botanics CS operates on a 365-day calendar requiring at least 1 specialist on Sunday, 2026-06-07. Dedicated owner Ananya Sharma has Sunday configured as her weekly off under Strict mode.",
-    rippleBrands: ["Kaveri Botanics (CS, ACC)"],
-    suggestedResolutions: [
-      {
-        employeeId: "emp-01",
-        name: "Aarav Deshmukh",
-        podName: "Pod Alpha",
-        fitReason: "Pod Lead with CS cross-training on Kaveri Botanics",
-        currentLoad: 0,
-        maxLoad: 3,
-      },
-      {
-        employeeId: "emp-05",
-        name: "Kunal Mehta",
-        podName: "Pod Alpha",
-        fitReason: "Wednesday weekly off; working Sunday with 1/3 daily load",
-        currentLoad: 1,
-        maxLoad: 3,
-      },
-    ],
-    status: "UNRESOLVED",
-  },
-  {
-    id: "cnf-02",
-    month: "2026-06",
-    severity: "HARD",
-    ruleCode: "COVERAGE_GAP_ZERO",
-    date: "2026-06-10",
-    brandId: "br-01",
-    processId: "proc-cs",
-    affectedEmployeeIds: ["emp-02"],
-    shortExplanation: "Single-owner Ananya Sharma on approved leave; 0/1 CS & ACC coverage",
-    fullExplanation:
-      "Ananya Sharma has an approved Planned Leave from 2026-06-10 to 2026-06-11. Because Kaveri Botanics is a single-owner brand running CS and ACC 365 days/year, both processes drop to 0/1 coverage.",
-    rippleBrands: ["Kaveri Botanics (CS)", "Kaveri Botanics (ACC)"],
-    suggestedResolutions: [
-      {
-        employeeId: "emp-01",
-        name: "Aarav Deshmukh",
-        podName: "Pod Alpha",
-        fitReason: "Backup CS eligibility on Kaveri Botanics; load 1/3",
-        currentLoad: 1,
-        maxLoad: 3,
-      },
-      {
-        employeeId: "emp-07",
-        name: "Tanvi Gokhale",
-        podName: "Pod Alpha",
-        fitReason: "Same pod CS specialist; currently 1/3 daily brand load",
-        currentLoad: 1,
-        maxLoad: 3,
-      },
-    ],
-    status: "UNRESOLVED",
-  },
-  {
-    id: "cnf-03",
-    month: "2026-06",
-    severity: "HARD",
-    ruleCode: "MULTI_BRAND_RIPPLE_GAP",
-    date: "2026-06-18",
-    brandId: "br-05",
-    processId: "proc-cs",
-    affectedEmployeeIds: ["emp-09"],
-    shortExplanation: "Karthik Rao leave creates gaps across Nizam Coffee & Deccan Roasters",
-    fullExplanation:
-      "Karthik Rao's approved leave on 2026-06-18 affects 2 brands and 3 processes simultaneously: Nizam Coffee (CS 0/1), Deccan Roasters (CS 0/1), and Deccan Roasters (NDR 0/1).",
-    rippleBrands: ["Nizam Coffee (CS)", "Deccan Roasters (CS)", "Deccan Roasters (NDR)"],
-    suggestedResolutions: [
-      {
-        employeeId: "emp-08",
-        name: "Priya Nair",
-        podName: "Pod Beta",
-        fitReason: "Pod Beta Lead; currently handling 1/3 daily workload",
-        currentLoad: 1,
-        maxLoad: 3,
-      },
-      {
-        employeeId: "emp-13",
-        name: "Aditi Kulkarni",
-        podName: "Pod Beta",
-        fitReason: "Same pod CS owner; currently 1/3 daily workload",
-        currentLoad: 1,
-        maxLoad: 3,
-      },
-    ],
-    status: "UNRESOLVED",
-  },
-  {
-    id: "cnf-04",
-    month: "2026-06",
-    severity: "HARD",
-    ruleCode: "COVERAGE_UNDER_MINIMUM",
-    date: "2026-06-08",
-    brandId: "br-21",
-    processId: "proc-cs",
-    affectedEmployeeIds: ["emp-04", "emp-05"],
-    shortExplanation: "Aura Naturals CS at 1/3 (Monday override requires 3; Pooja on leave)",
-    fullExplanation:
-      "Monday backlog override sets minimum CS headcount for Aura Naturals to 3. Pooja Bansal is on approved leave, leaving only Kunal Mehta assigned (1/3).",
-    rippleBrands: ["Aura Naturals (CS)"],
-    suggestedResolutions: [
-      {
-        employeeId: "emp-07",
-        name: "Tanvi Gokhale",
-        podName: "Pod Alpha",
-        fitReason: "Same pod CS skill; capacity 1/3 on 2026-06-08",
-        currentLoad: 1,
-        maxLoad: 3,
-      },
-      {
-        employeeId: "emp-01",
-        name: "Aarav Deshmukh",
-        podName: "Pod Alpha",
-        fitReason: "Pod Alpha Lead; free capacity 0/3",
-        currentLoad: 0,
-        maxLoad: 3,
-      },
-    ],
-    status: "UNRESOLVED",
-  },
-  {
-    id: "cnf-05",
-    month: "2026-06",
-    severity: "HARD",
-    ruleCode: "COVERAGE_GAP_ZERO",
-    date: "2026-06-17",
-    brandId: "br-25",
-    processId: "proc-cs",
-    affectedEmployeeIds: ["emp-21"],
-    shortExplanation: "Siddharth Verma on approved comp-off; Verve Athletics CS at 0/1",
-    fullExplanation:
-      "Siddharth Verma is taking an approved Comp-Off on 2026-06-17 after working the 2026-06-15 holiday. Verve Athletics CS drops to 0/1 without backup coverage.",
-    rippleBrands: ["Verve Athletics (CS)"],
-    suggestedResolutions: [
-      {
-        employeeId: "emp-22",
-        name: "Sneha Menon",
-        podName: "Pod Delta",
-        fitReason: "Pod Delta Lead with backup CS assignment on Verve Athletics",
-        currentLoad: 0,
-        maxLoad: 3,
-      },
-    ],
-    status: "UNRESOLVED",
-  },
-  {
-    id: "cnf-06",
-    month: "2026-06",
-    severity: "HARD",
-    ruleCode: "COVERAGE_GAP_ZERO",
-    date: "2026-06-12",
-    brandId: "br-22",
-    processId: "proc-ndr",
-    affectedEmployeeIds: ["emp-12"],
-    shortExplanation: "Manish Yadav on leave; NourishBox NDR drops to 0/1",
-    fullExplanation:
-      "Manish Yadav is the sole NDR specialist for NourishBox. Approved leave on 2026-06-12 leaves NDR uncovered while CS and ACC remain covered.",
-    rippleBrands: ["NourishBox (NDR)"],
-    suggestedResolutions: [
-      {
-        employeeId: "emp-11",
-        name: "Shruti Tiwari",
-        podName: "Pod Beta",
-        fitReason: "Already on NourishBox (CS + ACC, 2/3 load); can cover NDR if workload cap allows",
-        currentLoad: 2,
-        maxLoad: 3,
-      },
-    ],
-    status: "UNRESOLVED",
-  },
-  {
-    id: "cnf-07",
-    month: "2026-06",
-    severity: "SOFT",
-    ruleCode: "PUBLIC_HOLIDAY_WORKED_COMP_OFF_ELIGIBLE",
-    date: "2026-06-15",
-    brandId: "br-01",
-    processId: "proc-cs",
-    affectedEmployeeIds: ["emp-02", "emp-21"],
-    shortExplanation: "2 specialists scheduled on Public Holiday (365-day rule); comp-off owed",
-    fullExplanation:
-      "Ananya Sharma (Kaveri Botanics) and Siddharth Verma (Verve Athletics) are scheduled on 2026-06-15 due to 365-day client calendars. Both accrue 1 comp-off credit.",
-    rippleBrands: ["Kaveri Botanics (CS)", "Verve Athletics (CS)"],
-    suggestedResolutions: [],
-    status: "ACKNOWLEDGED",
-  },
-  {
-    id: "cnf-08",
-    month: "2026-06",
-    severity: "SOFT",
-    ruleCode: "PREFERRED_OFF_VIOLATED",
-    date: "2026-06-20",
-    brandId: "br-23",
-    processId: "proc-ndr",
-    affectedEmployeeIds: ["emp-17"],
-    shortExplanation: "Ishita Bose working Saturday (preferred off day) for LoomCraft NDR",
-    fullExplanation:
-      "Ishita Bose prefers Saturdays off, but LoomCraft Studio NDR operates Mon–Sat. Hard client coverage overrides her soft Saturday preference.",
-    rippleBrands: ["LoomCraft Studio (NDR)"],
-    suggestedResolutions: [],
-    status: "ACKNOWLEDGED",
+    id: "lv-06",
+    employeeId: "emp-14", // Meera Joshi (rejected — does not block)
+    type: "PLANNED_LEAVE",
+    startDate: "2027-01-15",
+    endDate: "2027-01-15",
+    status: "REJECTED",
+    reason: "Personal leave (declined due to peak dispatch)",
   },
 ];
 
@@ -696,6 +491,9 @@ export const MOCK_ASSUMPTIONS: AssumptionItem[] = [
     rationale:
       "Silently overriding an employee's weekly off hides genuine understaffing. Making this a configurable toggle (Strict vs. Override with warning) in Calendars & Rules lets ops managers model both policies explicitly.",
     configurableIn: "Calendars & Rules -> Hard Constraints -> Weekly off vs. required coverage",
+    category: "Scheduling rules",
+    status: "Configurable",
+    configHref: "/rules",
   },
   {
     id: "asm-02",
@@ -705,6 +503,9 @@ export const MOCK_ASSUMPTIONS: AssumptionItem[] = [
     rationale:
       "Single-owner employees routinely manage CS + ACC + NDR for their brand on the same day, and multi-brand specialists handle 2–3 small brands concurrently. Shift-window modeling (Morning/Evening) is a clean future extension on BrandProcessRule.",
     configurableIn: "Team -> Employee Profile (maxDailyWorkload) & Settings",
+    category: "Allocation and backups",
+    status: "Configurable",
+    configHref: "/team",
   },
   {
     id: "asm-03",
@@ -714,6 +515,9 @@ export const MOCK_ASSUMPTIONS: AssumptionItem[] = [
     rationale:
       "Aligns with standard Indian D2C operations practice while surfacing earned comp-offs clearly to Pod Leads.",
     configurableIn: "Leaves & Holidays & Global Rules",
+    category: "Leaves and holidays",
+    status: "Configurable",
+    configHref: "/leaves",
   },
   {
     id: "asm-04",
@@ -723,6 +527,9 @@ export const MOCK_ASSUMPTIONS: AssumptionItem[] = [
     rationale:
       "Allows evaluators to inspect company-wide controls and pod-scoped operational views immediately without credential friction.",
     configurableIn: "Top Bar -> Role Switcher",
+    category: "Data and system",
+    status: "Fixed",
+    configHref: "/overview",
   },
   {
     id: "asm-05",
@@ -732,6 +539,45 @@ export const MOCK_ASSUMPTIONS: AssumptionItem[] = [
     rationale:
       "Prevents coupling client SLAs to individual employee schedules and enables accurate multi-brand ripple impact analysis.",
     configurableIn: "Brands & Processes / Calendars & Rules / Team",
+    category: "Coverage and demand",
+    status: "Fixed",
+    configHref: "/brands",
+  },
+  {
+    id: "asm-06",
+    title: "6. Inactive employees & leave precedence",
+    decision:
+      "Inactive employees are excluded from roster generation and validation. Only APPROVED leaves block; overlapping records resolve as UNAVAILABLE > PLANNED_LEAVE > COMP_OFF.",
+    rationale:
+      "Pending or rejected leave requests must not drop client coverage prematurely, while hard unavailability always takes precedence.",
+    configurableIn: "Team & Leaves",
+    category: "Leaves and holidays",
+    status: "Configurable",
+    configHref: "/leaves",
+  },
+  {
+    id: "asm-07",
+    title: "7. Cross-month continuity & partial weeks",
+    decision:
+      "Monthly rosters are planned independently per calendar month (cross-month streaks are not tracked). Partial weeks at month edges require floor(daysInPartialWeek / 7 * minWeeklyOffsPer7Days) offs.",
+    rationale:
+      "Keeps monthly generation pure and self-contained without requiring prior-month roster history.",
+    configurableIn: "Engine Settings (minWeeklyOffsPer7Days)",
+    category: "Scheduling rules",
+    status: "Configurable",
+    configHref: "/rules",
+  },
+  {
+    id: "asm-08",
+    title: "8. Primary owners vs. backup (non-primary) floaters",
+    decision:
+      "Assignments with isPrimary = true are allocated daily in Pass 1. Assignments with isPrimary = false (backups/floaters) are allocated in Pass 2 only when a slot is still below requiredHeadcount.",
+    rationale:
+      "Prevents backup/floater specialists from being consumed unnecessarily on normal days when primary owners meet the minimum.",
+    configurableIn: "Brands & Processes -> Assignments (Primary vs. Backup)",
+    category: "Allocation and backups",
+    status: "Configurable",
+    configHref: "/brands",
   },
 ];
 
@@ -742,90 +588,3 @@ export const MOCK_ORG_SETTINGS: OrgSettings = {
   defaultWeeklyOffDay: 0,
   publishRequiresZeroHardConflicts: true,
 };
-
-// Deterministic generator for June 2026 static mock grid (32 employees x 30 days)
-const HOLIDAY_DATES = new Set(MOCK_PUBLIC_HOLIDAYS.filter((h) => h.isActive).map((h) => h.date));
-
-function buildJune2026MockEntries(): RosterEntry[] {
-  const entries: RosterEntry[] = [];
-  const conflictByEmpDate = new Map<string, RosterConflict>();
-  for (const c of MOCK_CONFLICTS) {
-    for (const empId of c.affectedEmployeeIds) {
-      conflictByEmpDate.set(`${empId}|${c.date}`, c);
-    }
-  }
-
-  for (let day = 1; day <= 30; day++) {
-    const dd = String(day).padStart(2, "0");
-    const date = `2026-06-${dd}`;
-    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-    const isHoliday = HOLIDAY_DATES.has(date);
-
-    for (const emp of MOCK_EMPLOYEES) {
-      const primaryAssignments = MOCK_ASSIGNMENTS.filter(
-        (a) => a.employeeId === emp.id && a.isPrimary
-      );
-      const allocations: RosterEntryAllocation[] = primaryAssignments.map((a) => ({
-        brandId: a.brandId,
-        processId: a.processId,
-      }));
-
-      // Check approved leaves / comp-offs
-      const approvedLeave = MOCK_LEAVES.find(
-        (l) =>
-          l.employeeId === emp.id &&
-          l.status === "APPROVED" &&
-          date >= l.startDate &&
-          date <= l.endDate
-      );
-
-      let code: RosterEntry["code"] = "W";
-      let note: string | undefined;
-
-      if (approvedLeave) {
-        code = approvedLeave.type === "COMP_OFF" ? "CO" : "L";
-        note = approvedLeave.reason;
-      } else if (emp.weeklyOffDays.includes(weekday)) {
-        code = "WO";
-      } else if (isHoliday) {
-        // Check if any primary assignment runs on a 365-day calendar
-        const has365 = primaryAssignments.some((a) => {
-          const rule = MOCK_BRAND_PROCESS_RULES.find(
-            (r) => r.brandId === a.brandId && r.processId === a.processId
-          );
-          return rule?.calendarId === "cal-365";
-        });
-        if (has365) {
-          code = "W";
-          note = "Working public holiday (365-day client SLA — comp-off eligible)";
-        } else {
-          code = "PH";
-          note = MOCK_PUBLIC_HOLIDAYS.find((h) => h.date === date)?.name;
-        }
-      } else if (primaryAssignments.length === 0) {
-        // Pod Lead / floater with no primary brand is on standby/working pool unless off
-        code = "W";
-        note = "Pod Lead / floater capacity pool";
-      }
-
-      const conflict = conflictByEmpDate.get(`${emp.id}|${date}`);
-
-      entries.push({
-        id: `ent-${emp.id}-${date}`,
-        month: "2026-06",
-        date,
-        employeeId: emp.id,
-        code,
-        allocations: code === "W" ? allocations : [],
-        hasConflict: Boolean(conflict),
-        conflictSeverity: conflict?.severity,
-        isManualOverride: false,
-        note,
-      });
-    }
-  }
-
-  return entries;
-}
-
-export const MOCK_ROSTER_ENTRIES_JUNE_2026: RosterEntry[] = buildJune2026MockEntries();

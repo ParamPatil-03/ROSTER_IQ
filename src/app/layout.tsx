@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import {
-  Archivo,
   Bricolage_Grotesque,
   IBM_Plex_Mono,
   IBM_Plex_Sans,
   Instrument_Serif,
-  Space_Mono,
 } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
@@ -31,20 +29,6 @@ const bricolage = Bricolage_Grotesque({
   display: "swap",
 });
 
-const archivo = Archivo({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-archivo",
-  display: "swap",
-});
-
-const spaceMono = Space_Mono({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-space-mono",
-  display: "swap",
-});
-
 const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
   weight: ["400"],
@@ -57,6 +41,16 @@ export const metadata: Metadata = {
   title: "ROSTER-IQ | Rule-driven Operations Scheduling & Team Eligibility Resolver",
   description:
     "Operations roster management, coverage validation, and conflict resolution for multi-brand D2C teams.",
+  robots: {
+    index: false,
+    follow: false,
+  },
+  openGraph: {
+    title: "ROSTER-IQ | Datastraw Ops",
+    description:
+      "Deterministic monthly roster scheduling, coverage validation, and conflict resolution.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -67,7 +61,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} ${bricolage.variable} ${archivo.variable} ${spaceMono.variable} ${instrumentSerif.variable}`}
+      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} ${bricolage.variable} ${instrumentSerif.variable}`}
     >
       <body className="bg-[var(--bg-app)] text-[var(--text-primary)] font-sans antialiased">
         <AppShell>{children}</AppShell>

@@ -6,10 +6,18 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "engine:demo": "tsx scripts/engine-demo.ts",
+    "db:check": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/db-check.ts",
+    "preflight": "node scripts/preflight.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
+    "@supabase/supabase-js": "^2.120.1",
     "@types/three": "^0.187.0",
     "gsap": "^3.12.7",
     "lenis": "^1.3.1",
@@ -17,16 +25,25 @@
     "next": "^15.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "three": "^0.187.0"
+    "server-only": "^0.0.1",
+    "three": "^0.187.0",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "axe-core": "^4.14.1",
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.2.0",
+    "jsdom": "^29.1.1",
     "tailwindcss": "^4.0.0",
-    "typescript": "^5.7.0"
+    "tsx": "^4.23.16",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
   }
 }

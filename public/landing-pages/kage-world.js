@@ -1,4 +1,5 @@
-window.__kageInit = function () {
+window.__kageInit = function (opts) {
+const SKIP_INTRO = !!(opts && opts.skipIntro);
 'use strict';
 
 /* ------------------------------------------------------------ 0 · basics */
@@ -3101,7 +3102,7 @@ function wireHeroExit() {
   const apply = () => {
     const t = clamp(scrollY / Math.max(1, vpH() * .58), 0, 1);
     if (veil) {
-      const v = smooth(0.06, 0.78, clamp(scrollY / Math.max(1, vpH() * .68), 0, 1)) * 0.88;
+      const v = smooth(0.06, 0.78, clamp(scrollY / Math.max(1, vpH() * .68), 0, 1)) * 0.56;
       veil.style.opacity = v.toFixed(3);
     }
     if (t <= 0) {
@@ -3173,7 +3174,10 @@ function wireNav() {
      one link per section in matching order. With five links over four chapters
      every entry past the third lit for its neighbour: standing in Afterlight
      highlighted Stories. Reading the destination cannot drift. */
-  const linkSec = links.map(l => SECS.indexOf(document.querySelector(l.getAttribute('href'))));
+  const linkSec = links.map(l => {
+    const h = l.getAttribute('href');
+    return h && h.startsWith('#') ? SECS.indexOf(document.querySelector(h)) : -1;
+  });
   window.addEventListener('scroll', () => {
     const y = scrollY;
     nav.classList.toggle('stuck', y > 40);
@@ -3559,7 +3563,12 @@ const JOBS = [
 function boot() {
   makeGrain();
   wireReveals(); wireForegroundStages(); wireNav(); wireHeroExit(); wireFocus(); wireCursor();
-  document.body.classList.add('is-locked');
+  if (SKIP_INTRO) {
+    preEl.classList.add('done');
+    document.body.classList.remove('is-locked');
+  } else {
+    document.body.classList.add('is-locked');
+  }
   let i = 0;
   const step = () => {
     const j = JOBS[i];
@@ -3568,7 +3577,8 @@ function boot() {
       const p = i / JOBS.length;
       preFill.style.right = ((1 - p) * 100).toFixed(1) + '%';
       prePct.textContent = Math.round(p * 100);
-      if (i < JOBS.length) setTimeout(step, 16); else setTimeout(start, 220);
+      if (i < JOBS.length) setTimeout(step, SKIP_INTRO ? 0 : 16);
+      else setTimeout(start, SKIP_INTRO ? 0 : 220);
     };
     let r;
     try { r = j[1](); }
@@ -3578,7 +3588,7 @@ function boot() {
     }
     (r && r.then) ? r.then(done, done) : done();
   };
-  setTimeout(step, 60);
+  setTimeout(step, SKIP_INTRO ? 0 : 60);
 }
 
 function fallback(err) {
@@ -3600,11 +3610,13 @@ function start() {
   resize();
 
   const shot = Q.get('shot');
-  if (shot !== null) {                       /* deterministic states for review */
+  if (shot !== null || SKIP_INTRO) {          /* deterministic states for review / client nav */
     RIG.intro = 1; WORD.reveal = 1.2; fadeIn = 1; INTRO.t0 = 0;
-    const n = clamp(parseInt(shot, 10) || 0, 0, SECS.length - 1);
-    scrollTo(0, anchors[n]);
-    RIG.smooth = RIG.prog = progressFor(anchors[n]);
+    if (shot !== null) {
+      const n = clamp(parseInt(shot, 10) || 0, 0, SECS.length - 1);
+      scrollTo(0, anchors[n]);
+      RIG.smooth = RIG.prog = progressFor(anchors[n]);
+    }
     $$('[data-rv], .mask-line').forEach(e => e.classList.add('rv-in'));
     document.body.classList.remove('is-locked');
     preEl.classList.add('done');
@@ -3617,7 +3629,7 @@ function start() {
     }, REDUCE ? 0 : 340);
   }
   running = true; tPrev = performance.now();
-  INTRO.t0 = shot !== null ? 0 : (REDUCE ? performance.now() - 4000 : performance.now());
+  INTRO.t0 = (shot !== null || SKIP_INTRO) ? 0 : (REDUCE ? performance.now() - 4000 : performance.now());
   queue();
   window.__kage = window.__secret = { RIG: RIG, WORLD: WORLD, WORD: WORD, CAM: CAM, POST: POST, renderer: renderer, scene: scene, camera: camera, anchors: () => anchors };
 }
@@ -3625,8 +3637,11 @@ function start() {
 // Exposed cleanup so Next.js route switches tear down RAF cleanly
   window.__kageCleanup = () => {
     running = false;
+    try { cancelAnimationFrame(raf); } catch {}
     try { renderer && renderer.dispose(); } catch {}
     document.body.classList.remove('is-locked');
+    delete window.__kage;
+    delete window.__secret;
   };
   boot();
 };

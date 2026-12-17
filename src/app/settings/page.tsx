@@ -1,128 +1,118 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
+import { PageContainer } from "@/components/PageContainer";
 import { useAppContext } from "@/components/AppContext";
-import { getOrgSettings, WEEKDAY_FULL } from "@/mock/helpers";
+import { useRosterStore } from "@/store/rosterStore";
 
 export default function SettingsPage() {
-  const { showToast } = useAppContext();
-  const initial = getOrgSettings();
-
-  const [orgName, setOrgName] = useState(initial.organizationName);
-  const [maxWorkload, setMaxWorkload] = useState(initial.defaultMaxDailyWorkload);
-  const [maxWorkDays, setMaxWorkDays] = useState(initial.defaultMaxWorkingDaysPerWeek);
-  const [defaultOff, setDefaultOff] = useState(initial.defaultWeeklyOffDay);
-  const [publishGate, setPublishGate] = useState(initial.publishRequiresZeroHardConflicts);
+  const { requestConfirm, showToast } = useAppContext();
+  const orgSettings = useRosterStore((s) => s.org.orgSettings);
+  const engineSettings = useRosterStore((s) => s.org.settings);
+  const updateOrgSettings = useRosterStore((s) => s.updateOrgSettings);
+  const updateSettings = useRosterStore((s) => s.updateSettings);
+  const resetDemoData = useRosterStore((s) => s.resetDemoData);
 
   return (
-    <div className="max-w-2xl space-y-4">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          showToast(
-            "Settings saved (mock)",
-            "Organization defaults updated in local view.",
-            "success"
-          );
-        }}
-        className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] divide-y divide-[var(--border-default)]"
-      >
-        <div className="px-4 py-3">
-          <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
-            Organization & Roster Defaults
-          </h2>
-          <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
-            Baseline parameters applied when creating new employees or roster runs.
-          </p>
-        </div>
-
-        <div className="p-4 space-y-3">
-          <label className="block space-y-1">
-            <span className="text-[12px] font-medium text-[var(--text-primary)]">
+    <PageContainer size="document" className="space-y-4">
+      <section className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] p-4 space-y-3">
+        <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+          Organization &amp; Roster Defaults
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px]">
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] font-medium mb-1">
               Organization name
-            </span>
+            </label>
             <input
               type="text"
-              value={orgName}
-              onChange={(e) => setOrgName(e.target.value)}
-              className="w-full h-8 px-2.5 text-[13px] bg-[var(--bg-app)] border border-[var(--border-default)] rounded-[var(--radius-sm)]"
+              value={orgSettings.organizationName}
+              onChange={(e) =>
+                updateOrgSettings({ organizationName: e.target.value })
+              }
+              className="w-full h-9 px-2.5 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
             />
-          </label>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label className="block space-y-1">
-              <span className="text-[12px] font-medium text-[var(--text-primary)]">
-                Default max daily workload
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={10}
-                value={maxWorkload}
-                onChange={(e) => setMaxWorkload(Number(e.target.value))}
-                className="w-full h-8 px-2.5 text-[13px] font-mono bg-[var(--bg-app)] border border-[var(--border-default)] rounded-[var(--radius-sm)]"
-              />
+          </div>
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] font-medium mb-1">
+              Default max daily workload
             </label>
-
-            <label className="block space-y-1">
-              <span className="text-[12px] font-medium text-[var(--text-primary)]">
-                Max working days / week
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={7}
-                value={maxWorkDays}
-                onChange={(e) => setMaxWorkDays(Number(e.target.value))}
-                className="w-full h-8 px-2.5 text-[13px] font-mono bg-[var(--bg-app)] border border-[var(--border-default)] rounded-[var(--radius-sm)]"
-              />
+            <input
+              type="number"
+              min={1}
+              value={engineSettings.defaultMaxDailyWorkload}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (Number.isInteger(v) && v >= 1) {
+                  updateSettings({ defaultMaxDailyWorkload: v });
+                  updateOrgSettings({ defaultMaxDailyWorkload: v });
+                }
+              }}
+              className="w-full h-9 px-2.5 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] font-mono text-[var(--text-primary)]"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] font-medium mb-1">
+              Unfair off distribution threshold (days)
             </label>
-
-            <label className="block space-y-1">
-              <span className="text-[12px] font-medium text-[var(--text-primary)]">
-                Default weekly off day
-              </span>
-              <select
-                value={defaultOff}
-                onChange={(e) => setDefaultOff(Number(e.target.value))}
-                className="w-full h-8 px-2 text-[13px] bg-[var(--bg-app)] border border-[var(--border-default)] rounded-[var(--radius-sm)]"
-              >
-                {WEEKDAY_FULL.map((name, idx) => (
-                  <option key={name} value={idx}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+            <input
+              type="number"
+              min={1}
+              value={engineSettings.unfairOffThreshold ?? 2}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (Number.isInteger(v) && v >= 1) {
+                  updateSettings({ unfairOffThreshold: v });
+                }
+              }}
+              className="w-full h-9 px-2.5 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] font-mono text-[var(--text-primary)]"
+            />
+          </div>
+          <div className="flex items-end pb-1">
+            <label className="inline-flex items-center gap-2 text-[12px] text-[var(--text-primary)]">
+              <input
+                type="checkbox"
+                checked={orgSettings.publishRequiresZeroHardConflicts}
+                onChange={(e) =>
+                  updateOrgSettings({
+                    publishRequiresZeroHardConflicts: e.target.checked,
+                  })
+                }
+              />
+              Require sign-off note when publishing with HARD conflicts
             </label>
           </div>
-
-          <label className="flex items-start gap-2 pt-1 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={publishGate}
-              onChange={(e) => setPublishGate(e.target.checked)}
-              className="mt-1 accent-[var(--accent)]"
-            />
-            <div>
-              <div className="text-[13px] font-medium text-[var(--text-primary)]">
-                Block publishing when unresolved HARD conflicts exist
-              </div>
-              <div className="text-[12px] text-[var(--text-secondary)]">
-                Ensures rosters never silently ship with coverage gaps or leave violations.
-              </div>
-            </div>
-          </label>
         </div>
+      </section>
 
-        <div className="px-4 py-3 bg-[var(--bg-subtle)] flex justify-end">
-          <button
-            type="submit"
-            className="px-3 h-7 text-[12px] font-medium rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
-          >
-            Save defaults
-          </button>
+      <section className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] p-4 flex items-center justify-between gap-4">
+        <div>
+          <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
+            Reset demo dataset
+          </h3>
+          <p className="text-[12px] text-[var(--text-muted)]">
+            Restores the initial January 2027 seed, clears undo history, and regenerates the baseline roster.
+          </p>
         </div>
-      </form>
-    </div>
+        <button
+          type="button"
+          onClick={() =>
+            requestConfirm({
+              title: "Reset demo data?",
+              message: "All local edits, leaves, and undo history will be reset to the January 2027 seed.",
+              confirmLabel: "Reset",
+              destructive: true,
+              onConfirm: () => {
+                resetDemoData();
+                showToast("Demo data reset", "January 2027 baseline restored.", "neutral");
+              },
+            })
+          }
+          className="px-3 py-1.5 text-[12px] border border-[var(--status-gap-border)] text-[var(--status-gap-fg)] rounded-[var(--radius-sm)] shrink-0"
+        >
+          Reset demo data
+        </button>
+      </section>
+    </PageContainer>
   );
 }

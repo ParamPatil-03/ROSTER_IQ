@@ -1,53 +1,67 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
 import { useAppContext } from "@/components/AppContext";
 import { StatusPill } from "@/components/Badges";
-import { DataTable, type ColumnDef } from "@/components/DataTable";
 import { Drawer } from "@/components/Drawer";
-import { FilterBar } from "@/components/FilterBar";
 import { SegmentedControl } from "@/components/SegmentedControl";
-import {
-  getAssignments,
-  getBrands,
-  getEmployees,
-  getPods,
-  getProcesses,
-  WEEKDAY_NAMES,
-} from "@/mock/helpers";
-import type { Employee } from "@/mock/types";
+import type { Employee } from "@/engine/types";
+import { WEEKDAY_NAMES } from "@/mock/helpers";
+import { useRosterStore } from "@/store/rosterStore";
 
 export default function TeamPage() {
-  const { showToast, requestConfirm } = useAppContext();
-  const [tab, setTab] = useState<"EMPLOYEES" | "PODS">("EMPLOYEES");
+  const { role, activePodId, requestConfirm, showToast } = useAppContext();
+  const org = useRosterStore((s) => s.org);
+  const upsertEmployee = useRosterStore((s) => s.upsertEmployee);
+  const deleteEmployee = useRosterStore((s) => s.deleteEmployee);
+  const upsertPod = useRosterStore((s) => s.upsertPod);
+  const deletePod = useRosterStore((s) => s.deletePod);
+
+  const [tab, setTab] = useState<"employees" | "pods">("employees");
   const [search, setSearch] = useState("");
   const [podFilter, setPodFilter] = useState("ALL");
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [editingEmp, setEditingEmp] = useState<Employee | null>(null);
 
-  const employees = getEmployees();
-  const pods = getPods();
-  const brands = getBrands();
-  const processes = getProcesses();
-  const assignments = getAssignments();
+  // Employee drawer
+  const [empDrawerOpen, setEmpDrawerOpen] = useState(false);
+  const [editingEmpId, setEditingEmpId] = useState<string | null>(null);
+  const [empName, setEmpName] = useState("");
+  const [empEmail, setEmpEmail] = useState("");
+  const [empPodId, setEmpPodId] = useState(org.pods[0]?.id ?? "pod-alpha");
+  const [empWeeklyOffMode, setEmpWeeklyOffMode] = useState<"FIXED" | "FLEXIBLE">("FIXED");
+  const [empWeeklyOffDay, setEmpWeeklyOffDay] = useState(0);
+  const [empPrefOffDay, setEmpPrefOffDay] = useState(0);
+  const [empWorkloadCap, setEmpWorkloadCap] = useState(3);
+  const [empActive, setEmpActive] = useState(true);
+  const [empError, setEmpError] = useState("");
 
-  const podNameById = useMemo(
-    () => new Map(pods.map((p) => [p.id, p.name])),
-    [pods]
+  // Pod drawer
+  const [podDrawerOpen, setPodDrawerOpen] = useState(false);
+  const [editingPodId, setEditingPodId] = useState<string | null>(null);
+  const [podName, setPodName] = useState("");
+  const [podLeadId, setPodLeadId] = useState("");
+  const [podDesc, setPodDesc] = useState("");
+  const [podError, setPodError] = useState("");
+
+  const podMap = useMemo(
+    () => new Map(org.pods.map((p) => [p.id, p])),
+    [org.pods]
   );
-  const brandNameById = useMemo(
-    () => new Map(brands.map((b) => [b.id, b.name])),
-    [brands]
+  const brandMap = useMemo(
+    () => new Map(org.brands.map((b) => [b.id, b])),
+    [org.brands]
   );
-  const procCodeById = useMemo(
-    () => new Map(processes.map((p) => [p.id, p.code])),
-    [processes]
+  const procMap = useMemo(
+    () => new Map(org.processes.map((p) => [p.id, p])),
+    [org.processes]
   );
+
+  const effectivePodFilter = role === "POD_LEAD" ? activePodId : podFilter;
 
   const filteredEmployees = useMemo(() => {
-    return employees.filter((e) => {
-      if (podFilter !== "ALL" && e.podId !== podFilter) return false;
+    return org.employees.filter((e) => {
+      if (effectivePodFilter !== "ALL" && e.podId !== effectivePodFilter) {
+        return false;
+      }
       if (search.trim()) {
         const q = search.toLowerCase();
         if (
@@ -59,345 +73,542 @@ export default function TeamPage() {
       }
       return true;
     });
-  }, [employees, podFilter, search]);
+  }, [org.employees, effectivePodFilter, search]);
 
-  const empColumns: ColumnDef<Employee>[] = [
-    {
-      key: "name",
-      header: "Employee",
-      sortValue: (e) => e.name,
-      render: (e) => (
-        <div>
-          <div className="font-medium text-[var(--text-primary)]">{e.name}</div>
-          <div className="text-[11px] font-mono text-[var(--text-muted)]">
-            {e.email}
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "pod",
-      header: "Pod",
-      sortValue: (e) => podNameById.get(e.podId) ?? "",
-      render: (e) => (
-        <div className="flex items-center gap-1.5 whitespace-nowrap">
-          <span>{podNameById.get(e.podId)}</span>
-          {e.isPodLead && (
-            <span className="px-1.5 py-0 text-[10px] font-mono uppercase bg-[var(--accent-subtle)] text-[var(--accent)] border border-[var(--accent-border)] rounded-[3px]">
-              Lead
-            </span>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: "assignments",
-      header: "Assigned Brands / Processes",
-      render: (e) => {
-        const list = assignments.filter((a) => a.employeeId === e.id);
-        if (list.length === 0) {
-          return (
-            <span className="text-[11px] text-[var(--text-muted)] italic">
-              Floater / Lead pool
-            </span>
-          );
-        }
-        return (
-          <div className="flex flex-wrap gap-1">
-            {list.map((a) => (
-              <span
-                key={a.id}
-                className="px-1.5 py-0.5 text-[11px] border border-[var(--border-default)] bg-[var(--bg-subtle)] rounded-[3px] whitespace-nowrap"
-              >
-                {brandNameById.get(a.brandId)} ·{" "}
-                <span className="font-mono font-medium">
-                  {procCodeById.get(a.processId)}
-                </span>
-                {!a.isPrimary && " (B)"}
-              </span>
-            ))}
-          </div>
-        );
+  const openAddEmployee = () => {
+    setEditingEmpId(null);
+    setEmpName("");
+    setEmpEmail("");
+    setEmpPodId(
+      effectivePodFilter !== "ALL"
+        ? effectivePodFilter
+        : org.pods[0]?.id ?? "pod-alpha"
+    );
+    setEmpWeeklyOffMode("FIXED");
+    setEmpWeeklyOffDay(0);
+    setEmpPrefOffDay(0);
+    setEmpWorkloadCap(org.settings.defaultMaxDailyWorkload);
+    setEmpActive(true);
+    setEmpError("");
+    setEmpDrawerOpen(true);
+  };
+
+  const openEditEmployee = (emp: Employee) => {
+    setEditingEmpId(emp.id);
+    setEmpName(emp.name);
+    setEmpEmail(emp.email);
+    setEmpPodId(emp.podId);
+    setEmpWeeklyOffMode(emp.weeklyOffMode ?? "FIXED");
+    setEmpWeeklyOffDay(emp.weeklyOffDays[0] ?? 0);
+    setEmpPrefOffDay(emp.preferredOffDays[0] ?? 0);
+    setEmpWorkloadCap(
+      emp.maxDailyWorkload ?? org.settings.defaultMaxDailyWorkload
+    );
+    setEmpActive(emp.active);
+    setEmpError("");
+    setEmpDrawerOpen(true);
+  };
+
+  const handleSaveEmployee = (e: React.FormEvent) => {
+    e.preventDefault();
+    setEmpError("");
+    try {
+      const existing = editingEmpId
+        ? org.employees.find((x) => x.id === editingEmpId)
+        : undefined;
+      upsertEmployee({
+        id: editingEmpId ?? `emp-${Date.now().toString(36)}`,
+        name: empName,
+        email: empEmail,
+        podId: empPodId,
+        isPodLead: existing?.isPodLead ?? false,
+        active: empActive,
+        weeklyOffMode: empWeeklyOffMode,
+        weeklyOffDays: [empWeeklyOffDay],
+        preferredOffDays: [empPrefOffDay],
+        maxWorkingDaysPerWeek: existing?.maxWorkingDaysPerWeek ?? 6,
+        maxDailyWorkload: Number(empWorkloadCap),
+      });
+      setEmpDrawerOpen(false);
+      showToast(
+        editingEmpId ? "Employee updated" : "Employee added",
+        empName.trim(),
+        "success"
+      );
+    } catch (err) {
+      setEmpError((err as Error).message);
+    }
+  };
+
+  const handleDeleteEmployee = (emp: Employee) => {
+    const asgCount = org.assignments.filter(
+      (a) => a.employeeId === emp.id
+    ).length;
+    const leaveCount = org.leaves.filter((l) => l.employeeId === emp.id).length;
+    requestConfirm({
+      title: `Remove ${emp.name}?`,
+      message: `${asgCount} assignment(s), ${leaveCount} leave record(s), and their roster entries will be removed and all rosters re-validated.`,
+      confirmLabel: "Remove employee",
+      destructive: true,
+      onConfirm: () => {
+        deleteEmployee(emp.id);
+        showToast("Employee removed", emp.name, "warning");
       },
-    },
-    {
-      key: "weeklyOff",
-      header: "Weekly off",
-      render: (e) => (
-        <span className="font-mono text-[12px]">
-          {e.weeklyOffDays.map((d) => WEEKDAY_NAMES[d]).join(", ")}
-        </span>
-      ),
-    },
-    {
-      key: "preferredOff",
-      header: "Preferred off",
-      render: (e) => (
-        <span className="font-mono text-[12px] text-[var(--text-secondary)]">
-          {e.preferredOffDays.map((d) => WEEKDAY_NAMES[d]).join(", ")}
-        </span>
-      ),
-    },
-    {
-      key: "active",
-      header: "Status",
-      render: (e) => (
-        <StatusPill status={e.active ? "ACTIVE" : "INACTIVE"} />
-      ),
-    },
-    {
-      key: "actions",
-      header: "Actions",
-      align: "right",
-      render: (e) => (
-        <div className="inline-flex items-center gap-1">
-          <button
-            type="button"
-            onClick={(ev) => {
-              ev.stopPropagation();
-              setEditingEmp(e);
-              setDrawerOpen(true);
-            }}
-            className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded hover:bg-[var(--bg-subtle)]"
-            aria-label={`Edit ${e.name}`}
-          >
-            <Pencil className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={(ev) => {
-              ev.stopPropagation();
-              requestConfirm({
-                title: `Remove ${e.name}?`,
-                message:
-                  "Removing this employee from active operations may create coverage gaps on assigned brands.",
-                confirmLabel: "Remove",
-                destructive: true,
-                onConfirm: () =>
-                  showToast(
-                    `Mock delete: ${e.name}`,
-                    "Database mutation will be wired in CRUD milestone.",
-                    "neutral"
-                  ),
-              });
-            }}
-            className="p-1 text-[var(--text-secondary)] hover:text-[var(--status-gap-fg)] rounded hover:bg-[var(--status-gap-bg)]"
-            aria-label={`Remove ${e.name}`}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      ),
-    },
-  ];
+    });
+  };
+
+  const handleSavePod = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPodError("");
+    try {
+      upsertPod({
+        id: editingPodId ?? `pod-${Date.now().toString(36)}`,
+        name: podName,
+        leadEmployeeId: podLeadId,
+        description: podDesc.trim() || "Operations pod",
+      });
+      setPodDrawerOpen(false);
+      showToast(editingPodId ? "Pod updated" : "Pod created", podName, "success");
+    } catch (err) {
+      setPodError((err as Error).message);
+    }
+  };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
           value={tab}
           onChange={setTab}
           options={[
-            { value: "EMPLOYEES", label: "Employees", count: employees.length },
-            { value: "PODS", label: "Pods", count: pods.length },
+            { value: "employees", label: `Employees (${org.employees.length})` },
+            { value: "pods", label: `Pods (${org.pods.length})` },
           ]}
         />
 
-        {tab === "EMPLOYEES" && (
-          <button
-            type="button"
-            onClick={() => {
-              setEditingEmp(null);
-              setDrawerOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 h-7 text-[12px] font-medium rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add employee</span>
-          </button>
-        )}
-      </div>
-
-      {tab === "EMPLOYEES" ? (
-        <>
-          <FilterBar
-            searchValue={search}
-            onSearchChange={setSearch}
-            searchPlaceholder="Search employee name or email..."
-            selects={[
-              {
-                id: "pod",
-                label: "Pod",
-                value: podFilter,
-                onChange: setPodFilter,
-                options: [
-                  { value: "ALL", label: "All pods" },
-                  ...pods.map((p) => ({ value: p.id, label: p.name })),
-                ],
-              },
-            ]}
-          />
-          <DataTable
-            data={filteredEmployees}
-            columns={empColumns}
-            rowKey={(e) => e.id}
-          />
-        </>
-      ) : (
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="h-8 bg-[var(--bg-subtle)] border-b border-[var(--border-default)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                <th className="px-3">Pod</th>
-                <th className="px-3">Pod Lead</th>
-                <th className="px-3 text-right">Members</th>
-                <th className="px-3 text-right">Brands</th>
-                <th className="px-3">Brands Handled</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]">
-              {pods.map((pod) => {
-                const lead = employees.find((e) => e.id === pod.leadEmployeeId);
-                const members = employees.filter((e) => e.podId === pod.id);
-                const podBrands = brands.filter((b) => b.podId === pod.id);
-                return (
-                  <tr key={pod.id} className="h-[36px] text-[13px] hover:bg-[var(--bg-app)]">
-                    <td className="px-3 py-2 font-medium text-[var(--text-primary)] whitespace-nowrap">
-                      {pod.name}
-                    </td>
-                    <td className="px-3 py-2 text-[var(--text-secondary)] whitespace-nowrap">
-                      {lead?.name ?? "Unassigned"}
-                    </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">
-                      {members.length}
-                    </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">
-                      {podBrands.length}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex flex-wrap gap-1">
-                        {podBrands.map((b) => (
-                          <span
-                            key={b.id}
-                            className="px-1.5 py-0.5 text-[11px] bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[3px]"
-                          >
-                            {b.name}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        title={editingEmp ? `Edit ${editingEmp.name}` : "Add Employee"}
-        subtitle="Team supply record (mock form)"
-      >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            showToast(
-              editingEmp ? "Employee updated (mock)" : "Employee added (mock)",
-              "Persistence will be connected in the DB milestone.",
-              "success"
-            );
-            setDrawerOpen(false);
-          }}
-          className="space-y-3"
-        >
-          <label className="block space-y-1">
-            <span className="text-[12px] font-medium">Full name</span>
+        {tab === "employees" ? (
+          <div className="flex flex-wrap items-center gap-2">
             <input
-              type="text"
-              defaultValue={editingEmp?.name ?? ""}
-              placeholder="e.g. Rohan Deshpande"
-              required
-              className="w-full h-8 px-2.5 text-[13px] bg-[var(--bg-app)] border border-[var(--border-default)] rounded-[var(--radius-sm)]"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name or email..."
+              className="h-8 px-2.5 text-[12px] bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
             />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-[12px] font-medium">Work email</span>
-            <input
-              type="email"
-              defaultValue={editingEmp?.email ?? ""}
-              placeholder="name@datastraw.ops"
-              required
-              className="w-full h-8 px-2.5 text-[13px] bg-[var(--bg-app)] border border-[var(--border-default)] rounded-[var(--radius-sm)]"
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="text-[12px] font-medium">Pod</span>
+            {role === "OPS_MANAGER" && (
               <select
-                defaultValue={editingEmp?.podId ?? pods[0].id}
-                className="w-full h-8 px-2 text-[13px] bg-[var(--bg-app)] border border-[var(--border-default)] rounded-[var(--radius-sm)]"
+                value={podFilter}
+                onChange={(e) => setPodFilter(e.target.value)}
+                className="h-8 px-2 text-[12px] bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
               >
-                {pods.map((p) => (
+                <option value="ALL">All pods</option>
+                {org.pods.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
                   </option>
                 ))}
               </select>
+            )}
+            <button
+              type="button"
+              onClick={openAddEmployee}
+              className="h-8 px-3 text-[12px] font-medium bg-[var(--accent)] text-white rounded-[var(--radius-sm)] hover:bg-[var(--accent-hover)]"
+            >
+              Add employee
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingPodId(null);
+              setPodName("");
+              setPodLeadId("");
+              setPodDesc("");
+              setPodError("");
+              setPodDrawerOpen(true);
+            }}
+            className="h-8 px-3 text-[12px] font-medium bg-[var(--accent)] text-white rounded-[var(--radius-sm)] hover:bg-[var(--accent-hover)]"
+          >
+            Add pod
+          </button>
+        )}
+      </div>
+
+      {tab === "employees" ? (
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                  <th className="py-2 px-3 font-medium">Employee</th>
+                  <th className="py-2 px-3 font-medium">Pod</th>
+                  <th className="py-2 px-3 font-medium">Assigned brands / processes</th>
+                  <th className="py-2 px-3 font-medium">Off mode</th>
+                  <th className="py-2 px-3 font-medium">Weekly off</th>
+                  <th className="py-2 px-3 font-medium">Cap</th>
+                  <th className="py-2 px-3 font-medium">Status</th>
+                  <th className="py-2 px-3 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-default)] text-[12px]">
+                {filteredEmployees.map((emp) => {
+                  const empAsg = org.assignments.filter(
+                    (a) => a.employeeId === emp.id
+                  );
+                  return (
+                    <tr key={emp.id} className="hover:bg-[var(--bg-subtle)]">
+                      <td className="py-2 px-3">
+                        <div className="font-medium text-[var(--text-primary)] flex items-center gap-1.5">
+                          <span>{emp.name}</span>
+                          {emp.isPodLead && (
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent)]">
+                              LEAD
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-[var(--text-muted)]">
+                          {emp.email}
+                        </div>
+                      </td>
+                      <td className="py-2 px-3 text-[var(--text-secondary)]">
+                        {podMap.get(emp.podId)?.name ?? emp.podId}
+                      </td>
+                      <td className="py-2 px-3">
+                        <div className="flex flex-wrap gap-1">
+                          {empAsg.map((a) => (
+                            <span
+                              key={a.id}
+                              className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-muted)] text-[var(--text-primary)]"
+                            >
+                              {brandMap.get(a.brandId)?.name}{" "}
+                              <span className="font-mono text-[var(--text-muted)]">
+                                {procMap.get(a.processId)?.code}
+                                {!a.isPrimary ? " (bk)" : ""}
+                              </span>
+                            </span>
+                          ))}
+                          {empAsg.length === 0 && (
+                            <span className="text-[11px] text-[var(--text-muted)]">
+                              Floater / Pod pool
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-2 px-3 font-mono text-[11px] text-[var(--text-secondary)]">
+                        {emp.weeklyOffMode ?? "FIXED"}
+                      </td>
+                      <td className="py-2 px-3 font-mono text-[11px] text-[var(--text-primary)]">
+                        {emp.weeklyOffMode === "FLEXIBLE"
+                          ? "Dynamic"
+                          : emp.weeklyOffDays.map((d) => WEEKDAY_NAMES[d]).join(", ")}
+                      </td>
+                      <td className="py-2 px-3 font-mono tabular-nums text-[var(--text-secondary)]">
+                        {emp.maxDailyWorkload ?? org.settings.defaultMaxDailyWorkload}
+                      </td>
+                      <td className="py-2 px-3">
+                        <StatusPill status={emp.active ? "ACTIVE" : "INACTIVE"} />
+                      </td>
+                      <td className="py-2 px-3 text-right whitespace-nowrap space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditEmployee(emp)}
+                          className="text-[12px] text-[var(--accent)] hover:underline"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEmployee(emp)}
+                          className="text-[12px] text-[var(--status-gap-fg)] hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] divide-y divide-[var(--border-default)]">
+          {org.pods.map((pod) => {
+            const members = org.employees.filter((e) => e.podId === pod.id);
+            const brands = org.brands.filter((b) => b.podId === pod.id);
+            const lead = org.employees.find((e) => e.id === pod.leadEmployeeId);
+            return (
+              <div
+                key={pod.id}
+                className="p-4 flex flex-wrap items-start justify-between gap-4"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-[14px] font-semibold text-[var(--text-primary)]">
+                      {pod.name}
+                    </h3>
+                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-muted)] text-[var(--text-secondary)]">
+                      Lead: {lead?.name ?? "Unassigned"}
+                    </span>
+                  </div>
+                  <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+                    {pod.description}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {brands.map((b) => (
+                      <span
+                        key={b.id}
+                        className="text-[11px] px-1.5 py-0.5 rounded border border-[var(--border-default)] text-[var(--text-secondary)]"
+                      >
+                        {b.name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 text-[12px] font-mono tabular-nums">
+                  <span>{members.length} members</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingPodId(pod.id);
+                      setPodName(pod.name);
+                      setPodLeadId(pod.leadEmployeeId);
+                      setPodDesc(pod.description);
+                      setPodError("");
+                      setPodDrawerOpen(true);
+                    }}
+                    className="text-[var(--accent)] hover:underline"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      try {
+                        deletePod(pod.id);
+                        showToast("Pod deleted", pod.name, "warning");
+                      } catch (err) {
+                        showToast("Cannot delete pod", (err as Error).message, "danger");
+                      }
+                    }}
+                    className="text-[var(--status-gap-fg)] hover:underline"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Employee Drawer */}
+      <Drawer
+        open={empDrawerOpen}
+        onClose={() => setEmpDrawerOpen(false)}
+        title={editingEmpId ? "Edit employee" : "Add employee"}
+      >
+        <form onSubmit={handleSaveEmployee} className="space-y-3 text-[13px]">
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+              Full name
             </label>
-            <label className="block space-y-1">
-              <span className="text-[12px] font-medium">Max daily workload</span>
+            <input
+              type="text"
+              value={empName}
+              onChange={(e) => setEmpName(e.target.value)}
+              className="w-full h-9 px-2.5 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+              Email
+            </label>
+            <input
+              type="email"
+              value={empEmail}
+              onChange={(e) => setEmpEmail(e.target.value)}
+              className="w-full h-9 px-2.5 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
+              required
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                Pod
+              </label>
+              <select
+                value={empPodId}
+                onChange={(e) => setEmpPodId(e.target.value)}
+                className="w-full h-9 px-2 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
+              >
+                {org.pods.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                Weekly off mode
+              </label>
+              <select
+                value={empWeeklyOffMode}
+                onChange={(e) =>
+                  setEmpWeeklyOffMode(e.target.value as "FIXED" | "FLEXIBLE")
+                }
+                className="w-full h-9 px-2 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
+              >
+                <option value="FIXED">FIXED</option>
+                <option value="FLEXIBLE">FLEXIBLE</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                Weekly off
+              </label>
+              <select
+                value={empWeeklyOffDay}
+                onChange={(e) => setEmpWeeklyOffDay(Number(e.target.value))}
+                className="w-full h-9 px-2 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
+              >
+                {WEEKDAY_NAMES.map((w, i) => (
+                  <option key={w} value={i}>
+                    {w}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                Preferred off
+              </label>
+              <select
+                value={empPrefOffDay}
+                onChange={(e) => setEmpPrefOffDay(Number(e.target.value))}
+                className="w-full h-9 px-2 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
+              >
+                {WEEKDAY_NAMES.map((w, i) => (
+                  <option key={w} value={i}>
+                    {w}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                Daily cap
+              </label>
               <input
                 type="number"
                 min={1}
-                max={8}
-                defaultValue={editingEmp?.maxDailyWorkload ?? 3}
-                className="w-full h-8 px-2.5 text-[13px] font-mono bg-[var(--bg-app)] border border-[var(--border-default)] rounded-[var(--radius-sm)]"
+                value={empWorkloadCap}
+                onChange={(e) => setEmpWorkloadCap(Number(e.target.value))}
+                className="w-full h-9 px-2 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
               />
-            </label>
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1">
-              <span className="text-[12px] font-medium">Weekly off day</span>
-              <select
-                defaultValue={editingEmp?.weeklyOffDays[0] ?? 0}
-                className="w-full h-8 px-2 text-[13px] bg-[var(--bg-app)] border border-[var(--border-default)] rounded-[var(--radius-sm)]"
-              >
-                {WEEKDAY_NAMES.map((wd, idx) => (
-                  <option key={wd} value={idx}>
-                    {wd}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[12px] font-medium">Preferred off (soft)</span>
-              <select
-                defaultValue={editingEmp?.preferredOffDays[0] ?? 0}
-                className="w-full h-8 px-2 text-[13px] bg-[var(--bg-app)] border border-[var(--border-default)] rounded-[var(--radius-sm)]"
-              >
-                {WEEKDAY_NAMES.map((wd, idx) => (
-                  <option key={wd} value={idx}>
-                    {wd}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <label className="inline-flex items-center gap-2 text-[12px] text-[var(--text-primary)]">
+            <input
+              type="checkbox"
+              checked={empActive}
+              onChange={(e) => setEmpActive(e.target.checked)}
+            />
+            Active (included in roster generation &amp; validation)
+          </label>
+          {empError && (
+            <p className="text-xs text-[var(--status-gap-fg)]">{empError}</p>
+          )}
           <div className="pt-2 flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setDrawerOpen(false)}
-              className="px-3 h-7 text-[12px] border border-[var(--border-default)] rounded-[var(--radius-sm)]"
+              onClick={() => setEmpDrawerOpen(false)}
+              className="px-3 py-1.5 text-[12px] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-secondary)]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-3 h-7 text-[12px] font-medium rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              className="px-3 py-1.5 text-[12px] bg-[var(--accent)] text-white rounded-[var(--radius-sm)] font-medium"
             >
-              {editingEmp ? "Save changes" : "Create employee"}
+              Save employee
+            </button>
+          </div>
+        </form>
+      </Drawer>
+
+      {/* Pod Drawer */}
+      <Drawer
+        open={podDrawerOpen}
+        onClose={() => setPodDrawerOpen(false)}
+        title={editingPodId ? "Edit pod" : "Add pod"}
+      >
+        <form onSubmit={handleSavePod} className="space-y-3 text-[13px]">
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+              Pod name
+            </label>
+            <input
+              type="text"
+              value={podName}
+              onChange={(e) => setPodName(e.target.value)}
+              className="w-full h-9 px-2.5 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
+              required
+            />
+          </div>
+          {editingPodId && (
+            <div>
+              <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                Pod Lead (must belong to pod)
+              </label>
+              <select
+                value={podLeadId}
+                onChange={(e) => setPodLeadId(e.target.value)}
+                className="w-full h-9 px-2 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
+              >
+                <option value="">Unassigned</option>
+                {org.employees
+                  .filter((e) => e.podId === editingPodId)
+                  .map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )}
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+              Description
+            </label>
+            <input
+              type="text"
+              value={podDesc}
+              onChange={(e) => setPodDesc(e.target.value)}
+              className="w-full h-9 px-2.5 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-primary)]"
+            />
+          </div>
+          {podError && (
+            <p className="text-xs text-[var(--status-gap-fg)]">{podError}</p>
+          )}
+          <div className="pt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setPodDrawerOpen(false)}
+              className="px-3 py-1.5 text-[12px] border border-[var(--border-default)] rounded-[var(--radius-sm)] text-[var(--text-secondary)]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-3 py-1.5 text-[12px] bg-[var(--accent)] text-white rounded-[var(--radius-sm)] font-medium"
+            >
+              Save pod
             </button>
           </div>
         </form>

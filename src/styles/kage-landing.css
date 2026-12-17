@@ -25,7 +25,7 @@
 }
 .kage-root{
   margin:0; background:var(--ink); color:var(--bone);
-  font-family:var(--font-archivo),system-ui,-apple-system,sans-serif;
+  font-family:var(--font-ibm-plex-sans),system-ui,-apple-system,sans-serif;
   font-weight:400; font-size:16px; line-height:1.6;
   -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
   overflow-x:hidden;
@@ -59,7 +59,7 @@ body.is-locked{ overflow:hidden; height:100vh; }
   font-size:10px; font-weight:500; letter-spacing:.22em; text-transform:uppercase;
   color:var(--bone-dim); text-shadow:0 1px 16px rgba(3,6,8,.9);
 }
-.jp, .mono{ font-family:var(--font-space-mono),ui-monospace,monospace; font-weight:400; }
+.jp, .mono{ font-family:var(--font-ibm-plex-mono),ui-monospace,monospace; font-weight:400; }
 .serif-em{ font-family:var(--font-instrument-serif),Georgia,serif; font-style:italic; font-weight:400; color:var(--ember); }
 
 .display{
@@ -154,7 +154,7 @@ body.is-locked{ overflow:hidden; height:100vh; }
 .nav-link.on::after{ content:''; position:absolute; left:0; bottom:0; width:100%; height:1px; background:var(--vermilion); }
 .nav-cta{
   margin-left:clamp(12px,1.8vw,24px); padding:8px 16px; border-radius:999px;
-  font-family:var(--font-space-mono),monospace; font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  font-family:var(--font-ibm-plex-mono),monospace; font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
   color:#dfe7e0; background:var(--vermilion); box-shadow:0 10px 26px -10px rgba(224,35,28,.72);
   transition:background .25s var(--ease), transform .25s var(--ease); white-space:nowrap;
 }
@@ -206,8 +206,7 @@ body.is-locked{ overflow:hidden; height:100vh; }
   transition:transform .8s var(--ease-out);
 }
 .peek-fr{ display:block; aspect-ratio:16/10;
-  background:linear-gradient(180deg, rgba(3,6,9,.04) 24%, rgba(3,6,9,.48) 100%),
-    url('https://ublctyddhtbgaersvxxb.supabase.co/storage/v1/object/public/threeui-media/scene-images/6884c5281949d2c3530ad4cf/kage-sanmon-preview.webp') center / cover no-repeat;
+  background:radial-gradient(circle at 70% 30%, rgba(224,35,28,.22), transparent 60%), linear-gradient(180deg, rgba(10,14,18,.9) 24%, rgba(3,6,9,.98) 100%);
   outline:1px solid rgba(223,231,224,.16); outline-offset:-1px;
   box-shadow:0 34px 70px -30px rgba(0,0,0,.9); transition:outline-color .5s; }
 .peek:hover{ transform:translate3d(0,-5px,0); }
@@ -288,19 +287,13 @@ body.is-locked{ overflow:hidden; height:100vh; }
 }
 .card:hover .card-fr{ outline-color:rgba(223,231,224,.30); }
 .card:nth-child(1) .card-fr{
-  background:
-    linear-gradient(180deg,rgba(3,6,9,.04) 36%,rgba(3,6,9,.72) 100%),
-    url('https://ublctyddhtbgaersvxxb.supabase.co/storage/v1/object/public/threeui-media/scene-images/6884c5281949d2c3530ad4cf/kage-approach.webp') center / cover no-repeat;
+  background:radial-gradient(circle at 65% 25%, rgba(224,35,28,.16), transparent 60%), linear-gradient(180deg,rgba(10,14,18,.92) 36%,rgba(3,6,9,.98) 100%);
 }
 .card:nth-child(2) .card-fr{
-  background:
-    linear-gradient(180deg,rgba(3,6,9,.06) 36%,rgba(3,6,9,.74) 100%),
-    url('https://ublctyddhtbgaersvxxb.supabase.co/storage/v1/object/public/threeui-media/scene-images/6884c5281949d2c3530ad4cf/kage-lantern-court.webp') center / cover no-repeat;
+  background:radial-gradient(circle at 35% 30%, rgba(252,211,77,.12), transparent 60%), linear-gradient(180deg,rgba(10,14,18,.92) 36%,rgba(3,6,9,.98) 100%);
 }
 .card:nth-child(3) .card-fr{
-  background:
-    linear-gradient(180deg,rgba(3,6,9,.05) 36%,rgba(3,6,9,.74) 100%),
-    url('https://ublctyddhtbgaersvxxb.supabase.co/storage/v1/object/public/threeui-media/scene-images/6884c5281949d2c3530ad4cf/kage-moonwater.webp') center / cover no-repeat;
+  background:radial-gradient(circle at 50% 30%, rgba(110,231,183,.12), transparent 60%), linear-gradient(180deg,rgba(10,14,18,.92) 36%,rgba(3,6,9,.98) 100%);
 }
 .card-fr::after{ content:''; position:absolute; inset:0;
   background:linear-gradient(transparent 46%, rgba(4,6,9,.80)); pointer-events:none; }

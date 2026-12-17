@@ -1,49 +1,121 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import Lenis from "lenis";
 import { AppProvider } from "./AppContext";
 import { TopBar, WorkspaceCommandBand } from "./TopBar";
 import { ToastViewport } from "./Toast";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { ChangeImpactBanner } from "./ChangeImpactBanner";
+import { ErrorBoundary } from "./ErrorBoundary";
+import { HydrationGate } from "./HydrationGate";
+import { TerminalLoader } from "./TerminalLoader";
+import { getRosterStore } from "@/store/rosterStore";
 
 function ShellFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const scrollRef = useRef<HTMLDivElement>(null);
   const isLanding = pathname === "/";
+  const [navLoading, setNavLoading] = useState(false);
+  const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Clear pending route loader once Next.js commits the new route
+  useEffect(() => {
+    if (navTimerRef.current) {
+      clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
+    setNavLoading(false);
+  }, [pathname]);
+
+  // Show terminal loader if a link click takes >100ms to transition
+  useEffect(() => {
+    const onClickCapture = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const rawHref = anchor.getAttribute("href");
+      if (
+        !rawHref ||
+        anchor.hasAttribute("download") ||
+        !rawHref.startsWith("/") ||
+        anchor.target === "_blank"
+      ) {
+        return;
+      }
+      const nextPath = rawHref.split("?")[0].split("#")[0];
+      if (!nextPath || nextPath === pathname) return;
+
+      if (navTimerRef.current) clearTimeout(navTimerRef.current);
+      navTimerRef.current = setTimeout(() => {
+        setNavLoading(true);
+      }, 350);
+    };
+
+    document.addEventListener("click", onClickCapture, true);
+    return () => {
+      document.removeEventListener("click", onClickCapture, true);
+      if (navTimerRef.current) clearTimeout(navTimerRef.current);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    const store = getRosterStore().getState();
+    void store.hydrateFromRepository();
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        void getRosterStore().getState().flushPersistence();
+      }
+    };
+    const onPageHide = () => {
+      void getRosterStore().getState().flushPersistence();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, []);
 
   useEffect(() => {
     if (isLanding) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const container = scrollRef.current;
-    if (reduced || !container) return;
-
-    const lenis = new Lenis({
-      wrapper: container,
-      content: container.firstElementChild as HTMLElement | undefined,
-      duration: 0.85,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-    });
-
-    let rafId = 0;
-    function raf(time: number) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    rafId = requestAnimationFrame(raf);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        const store = getRosterStore().getState();
+        if (e.shiftKey) store.redo();
+        else store.undo();
+      }
     };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [isLanding]);
+
+  const navOverlay = navLoading ? (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#05070a]/72 backdrop-blur-[2px] pointer-events-none">
+      <TerminalLoader />
+    </div>
+  ) : null;
 
   if (isLanding) {
     return (
       <div className="min-h-screen w-full bg-[#05070a] text-[#dfe7e0]">
         {children}
+        {navOverlay}
         <ToastViewport />
         <ConfirmDialog />
       </div>
@@ -64,15 +136,21 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
 
       <TopBar />
 
-      <div ref={scrollRef} className="relative z-10 flex-1 overflow-y-auto">
+      <div className="relative z-10 flex-1 overflow-y-auto">
         <main className="px-5 py-6 max-w-[1620px] mx-auto">
-          <WorkspaceCommandBand />
-          {children}
+          <ErrorBoundary>
+            <HydrationGate>
+              <WorkspaceCommandBand />
+              <ChangeImpactBanner />
+              {children}
+            </HydrationGate>
+          </ErrorBoundary>
         </main>
       </div>
 
       <ToastViewport />
       <ConfirmDialog />
+      {navOverlay}
     </div>
   );
 }

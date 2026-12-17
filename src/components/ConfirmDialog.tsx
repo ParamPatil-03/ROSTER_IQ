@@ -1,20 +1,59 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { AlertTriangle } from "lucide-react";
 import { useAppContext } from "./AppContext";
 
 export function ConfirmDialog() {
   const { confirmRequest, closeConfirm } = useAppContext();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const closeConfirmRef = useRef(closeConfirm);
+  closeConfirmRef.current = closeConfirm;
+  const isOpen = Boolean(confirmRequest);
 
   useEffect(() => {
-    if (!confirmRequest) return;
+    if (!isOpen) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    if (dialog) {
+      const firstFormField = dialog.querySelector<HTMLElement>(
+        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
+      );
+      const firstFocusable = dialog.querySelector<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      (firstFormField ?? firstFocusable ?? dialog).focus();
+    }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeConfirm();
+      if (e.key === "Escape") {
+        closeConfirmRef.current();
+        return;
+      }
+      if (e.key === "Tab" && dialog) {
+        const focusables = Array.from(
+          dialog.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [confirmRequest, closeConfirm]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      previousFocusRef.current?.focus();
+    };
+  }, [isOpen]);
 
   if (!confirmRequest) return null;
 
@@ -29,7 +68,9 @@ export function ConfirmDialog() {
       }}
     >
       <div
-        className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] p-4"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[var(--radius-md)] p-4 focus:outline-none"
         style={{ boxShadow: "var(--shadow-overlay)" }}
       >
         <div className="flex items-start gap-3">
