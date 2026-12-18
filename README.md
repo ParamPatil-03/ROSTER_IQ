@@ -229,26 +229,26 @@ Or on Windows, double-click `start-roster-iq.bat`.
 
 ## 11. Tell Us How You Think (Engineering Design Q&A)
 
-1. **How did you separate demand from supply in the data model?**
-   Demand is modeled via `OperatingCalendar` (working weekdays + holiday exclusion), `BrandProcessRule` (brand + process + base `minHeadcount`), and `CoverageOverride` (weekday/specific-date overrides), expanded deterministically by `expandDemand(input, month)` into `DemandSlot[]`. Supply is modeled via `Employee` (weekly-off pattern, workload cap), `EmployeeAssignment` (`isPrimary` vs. backup/floater), and `LeaveRecord` / `PublicHoliday`, resolved by `computeAvailability` and `planWeeklyOffs`. Neither side hardcodes the other's schedule.
+1. **How did you model employees, brands, processes, pods, and their relationships?**
+   Employees belong to a `Pod` (each with a `leadEmployeeId` inside that pod). Brands belong to a `Pod` and define `BrandProcessRule` rows linking `(brandId, processId, calendarId, minHeadcount)` plus optional `CoverageOverride` rules (`SPECIFIC_DATE > WEEKDAY`). Many-to-many `EmployeeAssignment` records connect `(employeeId, brandId, processId)` with an `isPrimary` flag separating dedicated owners from on-demand backup floaters.
 
-2. **How do you distinguish hard constraints from soft preferences?**
-   `EngineSettings.weeklyOffMode` defaults to `'STRICT'`, so weekly offs are never auto-overridden and unfilled demand raises `HARD` `COVERAGE_GAP_ZERO` / `COVERAGE_UNDER_MINIMUM` conflicts. Soft preferences (`preferredOffDays`, fair off spread, cross-cover usage) emit `SOFT` warnings without blocking generation.
+2. **How does your system generate a roster and determine whether it satisfies the required constraints?**
+   `expandDemand(input, month)` converts active rules, calendars, holidays, and overrides into sorted `DemandSlot[]`. `computeAvailability` expands approved leaves (`UNAVAILABLE > PLANNED_LEAVE > COMP_OFF`), `planWeeklyOffs` assigns `FIXED` or scarcity-ordered `FLEXIBLE` offs, and `generateRoster` allocates specialists in two passes (primary first, backups second) within `maxDailyWorkload`. Finally, `validateRoster` checks every demand slot and employee entry against all `HARD` and `SOFT` rules so zero invalid slots go unflagged.
 
-3. **What happens when an employee on multiple brands takes leave?**
-   `validateRoster` evaluates every open slot independently and then detects when a single absent specialist causes gaps on 2+ brands on the same date, raising `MULTI_BRAND_RIPPLE_GAP` (e.g., Karthik Rao's approved leave on Tue 19 Jan 2027 gaps both `Nizam Coffee` and `Deccan Roasters`). `findCoverPlans` proposes 1- or 2-specialist `COVER_PLAN` repairs covering all affected slots in one atomic undoable step.
+3. **How did you handle the difference between single-resource brands and brands with multiple employees?**
+   The engine makes no structural split—it evaluates each `(brandId, processId)` demand slot and allocates `isPrimary = true` specialists in Pass 1 and `isPrimary = false` backups in Pass 2. Single-owner brands (~80%) naturally route all processes to their dedicated owner on working days and pull same-pod backups only when that owner is off or on leave; multi-specialist brands (~20%) allocate separate specialists per process or stack multiple specialists onto shared high-headcount processes (e.g., `Aura Naturals` Monday minimum of 3).
 
-4. **Why are non-primary (backup) assignments two-pass?**
-   Allocating backups in Pass 1 alongside primary owners consumes floaters every day even when primary owners already meet the minimum. Two-pass allocation assigns `isPrimary = true` owners first and pulls `isPrimary = false` backups only when a slot remains below `requiredHeadcount`.
+4. **What happens when an employee manages all processes for a brand but is unavailable on a required working day?**
+   In default `STRICT` mode, the specialist's approved leave or weekly off is respected and `validateRoster` raises `HARD` `COVERAGE_GAP_ZERO` conflicts for every open process slot that day (plus `MULTI_BRAND_RIPPLE_GAP` if multiple brands are affected). `findCoverPlans` then simulates 1- and 2-person same-pod replacements using the exact same `applyCoverSlotToEntries` helper as `applyChange`, proposing an atomic date-scoped `COVER_PLAN` that closes all affected slots in one undoable step.
 
-5. **Why is `COVER_SLOT` date-scoped instead of mutating `assignments`?**
-   Adding a permanent `EmployeeAssignment` to cover one absent day silently alters every other day of the month. `COVER_SLOT` and `COVER_PLAN` attach `isCover: true` only to that specialist's entry for that single date, keeping backup simulation (`findBackups` / `findCoverPlans`) identical to `applyChange`.
+5. **How does your system handle conflicting requirements or insufficient staffing?**
+   It never silently invents capacity or hides deficits. Every shortfall becomes an explicit `HARD` conflict (`COVERAGE_GAP_ZERO` or `COVERAGE_UNDER_MINIMUM`) naming the brand, process, date, and each assigned specialist's status. Ops managers can either apply a date-scoped backup/`COVER_PLAN`, toggle `OVERRIDE_WITH_WARNING` (which converts auto-pulled weekly offs into `SOFT` `WEEKLY_OFF_OVERRIDDEN` warnings), or publish with a mandatory operational sign-off note.
 
-6. **How do you guarantee deterministic, timezone-independent scheduling?**
-   `src/engine/dates.ts` uses pure `Date.UTC` arithmetic on `'YYYY-MM-DD'` strings, all slots and allocations are deterministically sorted, and static purity tests fail if `Math.random`, `Date.now`, or argument-less `new Date()` appears anywhere in `src/engine/`. Verified byte-identical across `Asia/Kolkata`, `America/Los_Angeles`, and `UTC`.
+6. **Which parts of the process did you automate, and which did you leave under human control? Why?**
+   **Automated:** UTC calendar expansion, availability locking, scarcity-first weekly-off & two-pass shift allocation, full conflict/ripple auditing, and ranked backup/cover-plan simulation—because humans shouldn't manually cross-check 890 monthly slots. **Human-controlled:** approving leaves, deciding when to override a weekly off (`STRICT` vs. `OVERRIDE_WITH_WARNING`), choosing which backup covers an unexpected gap (`Apply plan`), and signing off to publish with open `HARD` conflicts—because client SLAs and employee wellbeing require human accountability.
 
-7. **How does persistence handle multi-reviewer concurrency and offline environments?**
-   Each browser receives an isolated `roster_iq_ws` `httpOnly` cookie backed by `workspace_id`-scoped tables in Postgres with RLS deny-by-default and an atomic `save_workspace` RPC. Optimistic locking (`expectedVersion`) catches concurrent tab edits with `409` **Reload latest** / **Overwrite** controls, while `ResilientRepository` mirrors every edit to `localStorage` immediately and retries with exponential backoff if the database is unreachable.
+7. **If the company doubled its team and brand count, what would you change about your solution?**
+   Engine benchmarks already show `200 × 80` running in `~151 ms` and `500 × 300` in `~2.26 s`, so the pure engine scales well past 2× (`64 × 50`). At 10×+ scale, I would: (a) move `save_workspace` from full-workspace row replacement to granular entity-level diffs/mutations to shrink payload sizes, (b) add indexed month pagination & virtualized rows in the `/roster` matrix, and (c) replace in-memory rate limiting with Redis/Upstash for multi-region quota enforcement.
 
-8. **What were the performance and verification results?**
-   On the January 2027 demo dataset (`32` employees, `5` pods, `25` brands — `80.0%` single-owner), `generateRoster` produces `890` demand slots with `4` baseline `HARD` conflicts. Standalone preflight benchmarks run `200×80` generation+validation in `~151 ms` (and `500×300` in `~2.26 s`), with **69/69** Vitest tests, `tsc`, `eslint` (0 warnings), and `next build` all passing.
+8. **If you had one additional week to work on this, what would you improve first?**
+   First, add explicit shift windows (`Morning` / `Afternoon` / `Night`) on `BrandProcessRule` alongside daily workload units so overlapping time-of-day shifts are modeled natively. Second, add cross-month streak continuity (reading the last 6 days of month *M−1* when planning month *M*). Third, add Pod Lead approval workflows and automated Slack/webhook notifications when a published roster changes.
